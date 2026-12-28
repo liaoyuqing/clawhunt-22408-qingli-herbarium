@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "accessionNo": "QL-0001",
+      "family": "壳斗科",
+      "genus": "Qinglia",
+      "species": "qingliensis",
+      "collector": "白露生",
+      "locality": "青栎岭北坡雾线样地三号 · 样方 01 号",
+      "collectionDate": "2024-03-01",
+      "status": "pending",
+      "version": 1,
+      "updatedAt": "2026-09-01T08:00:00.000Z",
+      "updatedBy": "系统导入",
+      "approvedAt": null,
+      "approvedBy": null
+    }
+  ],
+  "nextCursor": "djE6MQ"
+}

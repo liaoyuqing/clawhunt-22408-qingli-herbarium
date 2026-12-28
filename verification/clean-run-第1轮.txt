@@ -1,0 +1,153 @@
+# 第1轮：干净目录复跑
+
+- 运行时间（UTC）：2026-12-28T13:56:11.100Z
+- 干净目录：<clean>（从题包目录整树复制，排除 node_modules / dist / .git / 缓存）
+- 被测工程：solution/reference/qingli_herbarium
+- 解释器：Python 3.12（venv 现场创建）；Node 22 LTS
+
+| 步骤 | 结果 | 退出码 |
+| --- | --- | --- |
+| 创建虚拟环境 | 成功 | 0 |
+| 安装后端依赖 | 成功 | 0 |
+| 安装前端依赖 | 成功 | 0 |
+| 安装验收器依赖 | 成功 | 0 |
+| 基线测试 pytest | 成功 | 0 |
+| 类型检查 tsc | 成功 | 0 |
+| 前端单测 vitest | 成功 | 0 |
+| 前端构建 vite | 成功 | 0 |
+| 种子确定性 | 成功 | 0 |
+| 验收器全量 | 成功 | 0 |
+
+总退出码：0（全部步骤通过）
+
+## 各步骤原始输出
+### 创建虚拟环境（EXIT=0）
+
+~~~
+(无输出)
+~~~
+
+### 安装后端依赖（EXIT=0）
+
+~~~
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: <clean>\.venv\Scripts\python.exe -m pip install --upgrade pip
+~~~
+
+### 安装前端依赖（EXIT=0）
+
+~~~
+added 105 packages in 7s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+~~~
+
+### 安装验收器依赖（EXIT=0）
+
+~~~
+added 6 packages in 6s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+~~~
+
+### 基线测试 pytest（EXIT=0）
+
+~~~
+..........                                                               [100%]
+============================== warnings summary ===============================
+..\..\..\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <clean>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: <url>
+~~~
+
+### 类型检查 tsc（EXIT=0）
+
+~~~
+> qingli-herbarium-web@1.0.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+~~~
+
+### 前端单测 vitest（EXIT=0）
+
+~~~
+> qingli-herbarium-web@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 <clean>/solution/reference/qingli_herbarium/web
+
+ ✓ src/lib/responsive.test.ts (2 tests) 9ms
+ ✓ src/lib/merge.test.ts (3 tests) 11ms
+ ✓ src/lib/outbox.test.ts (5 tests) 13ms
+
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
+   Start at  21:53:43
+   Duration  13.33s (transform 296ms, setup 0ms, collect 491ms, tests 33ms, environment 1ms, prepare 1.26s)
+
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+~~~
+
+### 前端构建 vite（EXIT=0）
+
+~~~
+> qingli-herbarium-web@1.0.0 build
+> tsc --noEmit -p tsconfig.json && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.61 kB │ gzip:  0.40 kB
+dist/assets/index-DV5pMllT.css   13.50 kB │ gzip:  3.60 kB
+dist/assets/index-2q2OlK9b.js   168.00 kB │ gzip: 54.07 kB
+✓ built in 2.58s
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+~~~
+
+### 种子确定性（EXIT=0）
+
+~~~
+seeded specimens=480 users=2
+specimens=480 users=2 digest=a18878a0cf233607
+~~~
+
+### 验收器全量（EXIT=0）
+
+~~~
+[verify] app=<app> only=all install=false
+[build] web build EXIT=0
+[stage] api-contract EXIT=0
+..................                                                       [100%]
+[stage] regression EXIT=0
+.....                                                                    [100%]
+[stage] ui EXIT=0
+
+Running 15 tests using 1 worker
+
+
+[1/15] [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标
+[2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+[3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+[4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+[5/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x
+[6/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x
+[7/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x
+[8/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x
+[9/15] [chromium] › tests\ui\workbench.spec.ts:143:1 › 桌面 J/K 选条，输入框聚焦时不触发快捷键
+[10/15] [chromium] › tests\ui\workbench.spec.ts:171:1 › 状态/科属/采集人筛选、游标加载更多与空态
+[11/15] [chromium] › tests\ui\workbench.spec.ts:217:1 › 五字段暂存、送审通过、刷新恢复与助理只读
+[12/15] [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选
+[13/15] [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并
+[14/15] [chromium] › tests\ui\workbench.spec.ts:386:1 › 断网草稿与送审排队，恢复后自动重放且仅成功一次
+[15/15] [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢
+  15 passed (53.7s)
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+(node:34876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[verify] overall EXIT=0
+~~~
+

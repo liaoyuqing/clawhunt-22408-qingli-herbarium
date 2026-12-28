@@ -1,0 +1,53 @@
+# AC1 题包结构检查
+
+- 运行时间（UTC）：2026-12-28T14:02:11.876Z
+- 检查对象：题包根目录（四类产物：任务说明 / 初始 workspace / 参考解 / 验收器，另有来源授权与验证证据）
+- 判定规则：下列目录与文件必须存在、非空；任一缺失或为空即以非 0 退出码判不通过。
+
+## 目录检查
+
+| 目录 | 期望最少文件数 | 实测文件数 | 结果 |
+| --- | --- | --- | --- |
+| task（任务说明目录） | ≥2 | 6 | 通过 |
+| task/brief（三轮反馈原文与整合口径） | ≥4 | 5 | 通过 |
+| workspace/qingli_herbarium（初始 workspace） | ≥20 | 45 | 通过 |
+| workspace/qingli_herbarium/api（初始 workspace 后端） | ≥5 | 19 | 通过 |
+| workspace/qingli_herbarium/web/src（初始 workspace 前端） | ≥3 | 7 | 通过 |
+| solution/reference/qingli_herbarium（参考解） | ≥20 | 49 | 通过 |
+| solution/alternative-media-panel/qingli_herbarium（替代正确实现） | ≥20 | 49 | 通过 |
+| verifier（验收器） | ≥8 | 17 | 通过 |
+| verifier/tests（验收用例） | ≥3 | 6 | 通过 |
+| provenance（来源与授权） | ≥3 | 6 | 通过 |
+| provenance/licenses（许可证原文） | ≥3 | 3 | 通过 |
+| verification（验证证据） | ≥3 | 22 | 通过 |
+
+## 文件检查
+
+| 文件 | 字节数 | 结果 |
+| --- | --- | --- |
+| README.md | 3797 | 通过 |
+| LICENSE | 1376 | 通过 |
+| task/task.md | 5131 | 通过 |
+| solution/README.md | 3750 | 通过 |
+| solution/patch.diff | 113136 | 通过 |
+| verifier/run.mjs | 9969 | 通过 |
+| verifier/package.json | 395 | 通过 |
+| verifier/playwright.config.ts | 653 | 通过 |
+| verifier/tests/test_api_contract.py | 17844 | 通过 |
+| verifier/tests/test_regression.py | 5236 | 通过 |
+| verifier/tests/ui/workbench.spec.ts | 22818 | 通过 |
+| verifier/fixtures/hidden_seed.json | 35002 | 通过 |
+| provenance/SOURCES.md | 3415 | 通过 |
+| provenance/DEPENDENCIES.md | 2639 | 通过 |
+| provenance/ORIGINALITY.md | 2278 | 通过 |
+
+## 计数实测
+
+- 隐藏种子标本条数：61
+- 验收用例数：API 契约 18 + 回归 5 + UI 15（8 条固定用例 + 7 条图版参数化用例）= 38
+- UI 用例清单（Playwright 实际执行顺序）：六视口几何与触控 → 7 条图版选档 → J/K → 筛选与加载更多 → 五字段暂存送审与助理只读 → 跨设备恢复 → 两设备冲突合并 → 断网排队重放 → 改窗旋转保留，共 15 条
+
+## 结论
+
+- 四类产物齐全且非空，结构检查通过。
+- 初始 workspace 可启动、旧基线测试通过；参考解与替代实现均可独立安装、测试与构建，验收器全量 EXIT=0（见 verification/verifier-summary.txt、clean-run-第1轮.txt、clean-run-第2轮.txt）。

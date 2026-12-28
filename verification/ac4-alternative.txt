@@ -1,0 +1,24 @@
+# AC4 验收中立性对照：不同正确实现均通过
+
+- 运行时间（UTC）：2026-12-28T12:44:36.286Z
+- 被验收实现：`solution/alternative-media-panel/qingli_herbarium`（与参考解行为等价、实现不同）
+- 实现差异（只改实现形态，不改对外契约与可观察行为）：
+  - 布局断点由视口 `@media` 改为容器查询 `@container`（`.app-shell { container-type: inline-size }`），断点数值仍为 1280 / 768 / 767 / 380；
+  - 移动端去掉底部操作抽屉，改为悬浮 `操作` 按钮（52px 触控）打开全屏 `role="dialog"`「操作面板」，面板内含 `保存草稿` / `送审通过` / `关闭`（均 ≥52px）。
+- 后端契约、离线队列、冲突合并、图版选档、跨设备上下文与基线测试与参考解完全一致。
+
+## 实测（同一验收器 verifier/run.mjs，只换被验收目录）
+
+| 阶段 | 命令 | 退出码 | 用例数 | 原始日志 |
+| --- | --- | --- | --- | --- |
+| api-contract（隐藏种子） | `node verifier/run.mjs --app <替代实现> --only api` | 0 | 18 通过 | `verification/alternative/verifier-api-contract.txt` |
+| regression（默认种子） | `node verifier/run.mjs --app <替代实现> --only regression` | 0 | 5 通过 | `verification/alternative/verifier-regression.txt` |
+| ui（Playwright 6 视口） | `node verifier/run.mjs --app <替代实现> --only ui` | 0 | 15 通过（59.1s） | `verification/alternative/verifier-ui.txt` |
+
+- web 构建：`npm run build` 退出码 0（含 `tsc --noEmit`）。
+- 总计 38 条验收用例全部通过，验收器 overall EXIT=0。
+
+## 结论
+
+- 验收器未锁定 CSS 方案、断点写法、组件层级或移动端操作形态：容器查询 + 全屏操作面板与媒体查询 + 底部抽屉两种实现均判通过。
+- 与 `verification/ac4-negative.txt` 的 6 个反例对照：错版与规避实现被拒绝，正确实现（含形态不同者）被接受。

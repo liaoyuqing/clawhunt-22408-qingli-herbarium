@@ -1,0 +1,3340 @@
+diff --git a/a/qingli_herbarium/README.md b/b/qingli_herbarium/README.md
+index 3a30f02..c19e8ce 100644
+--- a/a/qingli_herbarium/README.md
++++ b/b/qingli_herbarium/README.md
+@@ -1,31 +1,30 @@
+-# 青栎标本馆 · 著录复核台（初始 workspace / 旧台）
++# 青栎标本馆 · 著录复核台（参考解）
+ 
+-这是虚构植物标本馆的既有工位桌面台：FastAPI + Pydantic + SQLAlchemy + SQLite 后端，React 18 + TypeScript + Vite 前端。它可以在 1440 工位桌面稳定工作，但还没有跨端适配、版本化草稿、幂等审批、冲突合并、离线队列或跨设备续审。
++虚构植物标本馆的馆藏著录复核台：FastAPI + Pydantic + SQLAlchemy + SQLite 后端，React 18 + TypeScript + Vite 前端。旧台（见 `workspace/qingli_herbarium/`）只能在 1440 工位桌面使用；本目录是完成跨端适配、版本化草稿、幂等送审、冲突合并、离线重放与跨设备续审的参考实现。
+ 
+-> 全部馆藏、科属、种加词、采集人、采集地、图版均为原创虚构合成内容；演示身份键为合成字符串，不对应真实凭证。
++> 全部馆藏、科属、种加词、采集人、采集地、图版为原创虚构合成内容，不对应真实标本、真实馆藏编号、真实地点或个人；演示身份键为合成字符串。
+ 
+-## 旧台已具备（须保留）
++## 目录
+ 
+-- 480 条合成标本（`QL-0001`–`QL-0480`），状态分布 300 待审 / 120 暂存 / 60 已通过。
+-- 按状态、科属（精确）与采集人（子串）筛选；页码分页每页 24 条（`?page=N` → `{items, page, pageSize, total}`）。
+-- 选条后查看/编辑 5 个字段（科属、属、种加词、采集人、采集地），暂存草稿或送审通过。
+-- J / K 切换相邻标本；输入框聚焦时不触发。
+-- 演示身份：馆员 沈知遥（`X-Reviewer-Key: ql-reviewer-demo`，可写）与助理 陆青禾（`ql-assistant-demo`，只读）；缺失/无效身份 401，只读写接口 403。
+-- 确定性 1280 宽 SVG 图版（`GET /api/v1/specimens/{id}/image`，忽略 `w`）。
++| 路径 | 内容 |
++| --- | --- |
++| `api/app/` | `main.py` 装配、`models.py` ORM、`schemas.py` 契约模型、`seed_data.py` 480 条合成种子、`migrate.py` SQL 迁移器、`security.py` 身份依赖、`routes/` 路由 |
++| `api/migrations/` | `001_init.sql` 旧台表；`002_versioned_workflow.sql` 幂等审批回执与跨设备上下文表 |
++| `web/src/` | `App.tsx` 工作台、`api.ts` 请求层、`types.ts` 类型与常量、`lib/responsive.ts` 图版选档、`lib/merge.ts` 逐字段合并、`lib/outbox.ts` 离线队列、`styles.css` 响应式样式 |
++| `web/src/lib/*.test.ts` | Vitest 单测：选档、合并、队列规则（共 10 例） |
++| `contracts/` | 目标契约：OpenAPI、错误码、行为说明、样例（与初始 workspace 同一份） |
++| `tests/` | 更新后的基线测试（10 例，TestClient 黑盒） |
++| `pytest.ini` | 测试根配置 |
+ 
+-## 旧台已知问题（本题要修）
++## 环境要求
+ 
+-- 页面固定 `min-width: 1280px` 三栏布局，768 以下横向溢出；按钮 28px、输入 32px、列表行 40px，不满足 44×44 触控目标。
+-- 图版固定 1280 单图，不随容器与 DPR 变化。
+-- 列表用 `page` 偏移分页，翻页期间状态变化可能重复/漏条；无 `cursor` / `limit` / `nextCursor`。
+-- 草稿保存是整行覆盖：无 ETag、无 `If-Match`、无 409 `DRAFT_CONFLICT`，两台设备先后编辑会静默覆盖。
+-- 送审没有 `commandId` 与幂等回执：重放会再次审批并增加版本。
+-- 没有 `/api/v1/me/context`，换设备无法恢复最近标本与筛选；没有离线队列与冲突合并界面；移动端没有底部操作抽屉。
+-- `task/`、`contracts/` 与仓库根 `verifier/` 给出了目标契约与验收器，不在本目录内。
++- Python 3.11+（本次实测 3.12.10），可创建虚拟环境、可访问包仓库安装 `api/requirements-dev.txt`。
++- Node.js 22 LTS（本次实测 22.22.2）与 npm；Playwright 验收另需 Chromium（见仓库根 `verifier/README.md`）。
++- 运行期不需要外网、账号或密钥；仅 SQLite 与同源 HTTP。
+ 
+-## 运行旧台
++## 安装、启动与复现
+ 
+-在 `workspace/qingli_herbarium/` 目录下：
++在 `qingli_herbarium/` 目录下：
+ 
+ ```powershell
+ cd api
+@@ -36,25 +35,54 @@ cd ..\web
+ npm ci
+ npm run build
+ cd ..
+-python -m pytest tests
+ ```
+ 
+-旧基线预期 9 例通过；Vitest 2 例通过。启动（端口以 8000 为例，uvicorn 默认只监听回环）：
++启动服务（在 `qingli_herbarium/` 目录，uvicorn 默认只监听本机回环地址，端口以 8000 为例）：
+ 
+ ```powershell
+ cd api
+ ..\..\..\..\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+ ```
+ 
+-FastAPI 同时托管构建好的 `web/dist` 与 `/api/v1/*`，登录页选择演示身份即可。仅前端开发时在 `web/` 运行 `npm run dev`，用环境变量 `QL_API_PROXY` 指向你的 API 源。
++更通用的写法是 `cd api` 后用你环境里的 Python 运行 `python -m uvicorn app.main:app --port 8000`。服务会同时托管 `web/dist`（若已构建）与 `/api/v1/*`；浏览器打开你终端显示的地址即可进入登录页（演示身份：馆员 沈知遥 / 助理 陆青禾）。
++
++只跑前端开发服务器时：在 `web/` 执行 `npm run dev`，并通过环境变量 `QL_API_PROXY` 指向已启动的 API 源（由你的环境决定协议、主机与端口；不要写进仓库）。
++
++```powershell
++npm run dev
++```
++
++### 测试与构建
++
++```powershell
++cd web
++npm run typecheck
++npm test
++npm run build
++cd ..
++python -m pytest tests
++```
++
++预期：typecheck 通过；Vitest 3 个文件 10 例通过；Vite 构建产出 `web/dist`；基线 pytest 10 例通过。仓库根 `README.md` 给出独立验收器 `verifier/run.mjs` 的一键命令。
++
++### 种子工具
++
++- `python -m app.seed --reset`：清空并写入 480 条合成标本与 2 个演示身份；重复执行得到同一数据。
++- `python -m app.seed --hash`：打印 `specimens=480 users=2 digest=<16 位十六进制>`，用于核对两次重置的确定性。
++- `python -m app.seed --reset --file <种子 JSON>`：导入自定义用户与标本（验收器用隐藏种子验证未硬编码默认数据）。
+ 
+-## 题目入口
++## 参考实现要点
+ 
+-- 任务说明：`task/task.md`
+-- 三轮反馈、取代项与整合口径：`task/brief/`
+-- 目标契约（OpenAPI、错误码、行为与样例）：`contracts/`
+-- 验收器：仓库根 `verifier/`（黑盒 HTTP + Playwright）
++| 需求 | 落地 |
++| --- | --- |
++| R1 桌面流程保留 | 筛选、`limit=24` 稳定游标、J/K 选条（输入框聚焦时不触发）、5 字段编辑、暂存、送审、只读助理、已通过锁定 |
++| R2 跨端 | ≥1280 三栏；768–1279 两栏；≤767 单栏 + 底部操作抽屉；全部交互控件 ≥44×44；图版按容器渲染宽 × DPR 选 320/640/1280；320–1920 无横向溢出；改窗/旋转保留选中与未保存草稿 |
++| R3 版本与离线 | 草稿 PUT 带 `If-Match`，过期返回 409 `DRAFT_CONFLICT`（`latest` + `conflictFields`）；冲突面板逐字段选择后合并暂存；送审带 `commandId` 幂等；断网写入进入 localStorage outbox，恢复在线后自动重放且只成功一次；`GET/PUT /api/v1/me/context` 保存最近标本与筛选 |
++| 图版 | 确定性 SVG，320/640/1280 三档，公开可读，无脚本/外链 |
+ 
+-## 许可
++## 数据、来源与许可
+ 
+-初始代码与测试 MIT；文档、合成数据与图版 CC BY 4.0（见仓库根 `provenance/`）。
++- 代码与测试：MIT（见仓库根 `provenance/licenses/MIT.txt`）。
++- 任务书、三轮反馈、契约文档、合成标本数据、SVG 图版与界面文案：CC BY 4.0（见 `provenance/licenses/CC-BY-4.0.txt`），覆盖 AI 模型训练、评测与改写。
++- 页面使用系统字体栈，不打包任何字体文件；如需自托管 OFL 字体，请保留随附的 OFL 1.1 原文（`provenance/licenses/OFL-1.1.txt`）。
++- 逐文件来源、第三方依赖与许可证清单见 `provenance/`。
+diff --git a/a/qingli_herbarium/api/app/models.py b/b/qingli_herbarium/api/app/models.py
+index 4135efe..b936dca 100644
+--- a/a/qingli_herbarium/api/app/models.py
++++ b/b/qingli_herbarium/api/app/models.py
+@@ -1,7 +1,7 @@
+-"""ORM 模型：旧台只包含 migration 001 的表。"""
++"""ORM 模型：与 migrations/*.sql 保持一致。"""
+ from __future__ import annotations
+ 
+-from sqlalchemy import ForeignKey, Integer, String, Text
++from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
+ from sqlalchemy.orm import Mapped, mapped_column
+ 
+ from .db import Base
+@@ -45,3 +45,26 @@ class ReviewEvent(Base):
+     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+     command_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+     created_at: Mapped[str] = mapped_column(String(40), nullable=False)
++
++
++class ApproveCommand(Base):
++    __tablename__ = "approve_commands"
++    __table_args__ = (UniqueConstraint("specimen_id", "command_id", name="uq_approve_command"),)
++
++    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
++    specimen_id: Mapped[int] = mapped_column(Integer, ForeignKey("specimens.id"), nullable=False)
++    command_id: Mapped[str] = mapped_column(String(128), nullable=False)
++    note: Mapped[str | None] = mapped_column(Text, nullable=True)
++    receipt_json: Mapped[str] = mapped_column(Text, nullable=False)
++    created_at: Mapped[str] = mapped_column(String(40), nullable=False)
++
++
++class UserContext(Base):
++    __tablename__ = "user_contexts"
++
++    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), primary_key=True)
++    last_specimen_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
++    status_filter: Mapped[str | None] = mapped_column(String(20), nullable=True)
++    family_filter: Mapped[str | None] = mapped_column(String(60), nullable=True)
++    collector_filter: Mapped[str | None] = mapped_column(String(80), nullable=True)
++    updated_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+diff --git a/a/qingli_herbarium/api/app/routes/me.py b/b/qingli_herbarium/api/app/routes/me.py
+index 74df211..8def720 100644
+--- a/a/qingli_herbarium/api/app/routes/me.py
++++ b/b/qingli_herbarium/api/app/routes/me.py
+@@ -1,15 +1,56 @@
+-"""当前身份。"""
++"""当前身份与跨设备续审上下文。"""
+ from __future__ import annotations
+ 
+ from fastapi import APIRouter, Depends
++from sqlalchemy.orm import Session
+ 
+-from ..models import User
+-from ..schemas import MeOut
++from ..db import get_db
++from ..errors import ApiError
++from ..models import Specimen, User, UserContext
++from ..schemas import ContextFilters, ContextIn, ContextOut, MeOut
+ from ..security import current_user
++from ..util import now_iso
+ 
+ router = APIRouter()
+ 
+ 
++def _context_out(ctx: UserContext | None) -> ContextOut:
++    if ctx is None:
++        return ContextOut(last_specimen_id=None, filters=ContextFilters(), updated_at=None)
++    return ContextOut(
++        last_specimen_id=ctx.last_specimen_id,
++        filters=ContextFilters(status=ctx.status_filter, family=ctx.family_filter, collector=ctx.collector_filter),
++        updated_at=ctx.updated_at,
++    )
++
++
+ @router.get("/me", response_model=MeOut)
+ def me(user: User = Depends(current_user)) -> User:
+     return user
++
++
++@router.get("/me/context", response_model=ContextOut)
++def get_context(user: User = Depends(current_user), db: Session = Depends(get_db)) -> ContextOut:
++    return _context_out(db.get(UserContext, user.id))
++
++
++@router.put("/me/context", response_model=ContextOut)
++def put_context(payload: ContextIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> ContextOut:
++    if payload.last_specimen_id is not None and db.get(Specimen, payload.last_specimen_id) is None:
++        raise ApiError(
++            422,
++            "INVALID_CONTEXT",
++            "lastSpecimenId 指向不存在的标本",
++            fields=[{"loc": "body.lastSpecimenId", "msg": "unknown specimen"}],
++        )
++    ctx = db.get(UserContext, user.id)
++    if ctx is None:
++        ctx = UserContext(user_id=user.id, updated_at=None)
++        db.add(ctx)
++    ctx.last_specimen_id = payload.last_specimen_id
++    ctx.status_filter = payload.filters.status
++    ctx.family_filter = payload.filters.family
++    ctx.collector_filter = payload.filters.collector
++    ctx.updated_at = now_iso()
++    db.commit()
++    return _context_out(ctx)
+diff --git a/a/qingli_herbarium/api/app/routes/specimens.py b/b/qingli_herbarium/api/app/routes/specimens.py
+index c96dec3..5f4db90 100644
+--- a/a/qingli_herbarium/api/app/routes/specimens.py
++++ b/b/qingli_herbarium/api/app/routes/specimens.py
+@@ -1,16 +1,18 @@
+-"""旧台：页码分页、无版本整行覆盖、非幂等审批、固定 1280 图版。"""
++"""标本列表、详情、图版、版本化草稿与幂等送审。"""
+ from __future__ import annotations
+ 
++import json
+ from xml.sax.saxutils import escape
+ 
+-from fastapi import APIRouter, Depends, Query
++from fastapi import APIRouter, Depends, Query, Request, Response
+ from fastapi.responses import Response as PlainResponse
+-from sqlalchemy import func, select
++from sqlalchemy import select
++from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+ from ..db import get_db
+ from ..errors import ApiError
+-from ..models import ReviewEvent, Specimen, User
++from ..models import ApproveCommand, ReviewEvent, Specimen, User
+ from ..schemas import (
+     EDITABLE_FIELDS,
+     STATUSES,
+@@ -21,12 +23,18 @@ from ..schemas import (
+     SpecimenOut,
+ )
+ from ..security import current_user, require_reviewer
+-from ..util import now_iso
++from ..util import (
++    decode_cursor,
++    encode_cursor,
++    escape_like,
++    etag_matches,
++    now_iso,
++    specimen_etag,
++)
+ 
+ router = APIRouter()
+ 
+-PAGE_SIZE = 24
+-PLATE_WIDTH = 1280
++PLATE_WIDTHS = (320, 640, 1280)
+ PALETTES = [
+     ("#f4f0e4", "#6c7a45", "#2f361f", "#c9b88a"),
+     ("#eef1e8", "#4f7a62", "#22362b", "#b9c7a4"),
+@@ -62,45 +70,85 @@ def list_specimens(
+     status: str | None = None,
+     family: str | None = None,
+     collector: str | None = None,
+-    page: int = Query(default=0, ge=0),
++    cursor: str | None = None,
++    limit: int = Query(default=24, ge=1, le=24),
+     _user: User = Depends(current_user),
+     db: Session = Depends(get_db),
+ ) -> SpecimenListOut:
+     status_value = _validate_status(status)
+-    conditions = []
++    stmt = select(Specimen)
+     if status_value:
+-        conditions.append(Specimen.status == status_value)
++        stmt = stmt.where(Specimen.status == status_value)
+     if family and family.strip():
+-        conditions.append(Specimen.family == family.strip())
++        stmt = stmt.where(Specimen.family == family.strip())
+     if collector and collector.strip():
+-        conditions.append(Specimen.collector.contains(collector.strip()))
+-    base = select(Specimen)
+-    count_stmt = select(func.count()).select_from(Specimen)
+-    for condition in conditions:
+-        base = base.where(condition)
+-        count_stmt = count_stmt.where(condition)
+-    total = db.scalar(count_stmt) or 0
+-    rows = db.scalars(base.order_by(Specimen.id).offset(page * PAGE_SIZE).limit(PAGE_SIZE)).all()
+-    return SpecimenListOut(items=[SpecimenOut.model_validate(row) for row in rows], page=page, page_size=PAGE_SIZE, total=total)
++        needle = escape_like(collector.strip().lower())
++        stmt = stmt.where(Specimen.collector.ilike(f"%{needle}%", escape="\\"))
++    if cursor:
++        try:
++            after_id = decode_cursor(cursor)
++        except ValueError:
++            raise ApiError(400, "INVALID_CURSOR", "游标无效，请从上一页响应中的 nextCursor 重新开始")
++        stmt = stmt.where(Specimen.id > after_id)
++    stmt = stmt.order_by(Specimen.id).limit(limit + 1)
++    rows = db.scalars(stmt).all()
++    has_more = len(rows) > limit
++    page = rows[:limit]
++    next_cursor = encode_cursor(page[-1].id) if has_more and page else None
++    return SpecimenListOut(items=[SpecimenOut.model_validate(row) for row in page], next_cursor=next_cursor)
+ 
+ 
+ @router.get("/specimens/{specimen_id}", response_model=SpecimenOut)
+ def get_specimen(
+     specimen_id: int,
++    request: Request,
++    response: Response,
+     _user: User = Depends(current_user),
+     db: Session = Depends(get_db),
+ ):
+-    return SpecimenOut.model_validate(_get_specimen(db, specimen_id))
++    specimen = _get_specimen(db, specimen_id)
++    etag = specimen_etag(specimen)
++    if_none_match = request.headers.get("if-none-match")
++    if if_none_match and etag_matches(if_none_match, etag):
++        return PlainResponse(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
++    response.headers["ETag"] = etag
++    response.headers["Cache-Control"] = "no-cache"
++    return SpecimenOut.model_validate(specimen)
+ 
+ 
+ @router.put("/specimens/{specimen_id}/draft", response_model=SpecimenOut)
+ def save_draft(
+     specimen_id: int,
+     payload: DraftIn,
++    request: Request,
++    response: Response,
+     user: User = Depends(require_reviewer),
+     db: Session = Depends(get_db),
+ ):
+     specimen = _get_specimen(db, specimen_id)
++    if_match = request.headers.get("if-match")
++    if not if_match:
++        raise ApiError(
++            428,
++            "PRECONDITION_REQUIRED",
++            "缺少 If-Match 请求头；请先读取最新详情与 ETag",
++        )
++    if specimen.status == "approved":
++        raise ApiError(409, "ALREADY_APPROVED", "该标本已通过审核，不能再修改著录")
++    current_etag = specimen_etag(specimen)
++    if not etag_matches(if_match, current_etag):
++        conflict_fields = [
++            name for name in EDITABLE_FIELDS if getattr(payload, name) != getattr(specimen, name)
++        ]
++        raise ApiError(
++            409,
++            "DRAFT_CONFLICT",
++            "草稿基于旧版本，未写入；最新值与冲突字段见响应",
++            latest=SpecimenOut.model_validate(specimen).model_dump(by_alias=True),
++            conflictFields=conflict_fields,
++            currentVersion=specimen.version,
++            etag=current_etag,
++        )
+     for name in EDITABLE_FIELDS:
+         setattr(specimen, name, getattr(payload, name))
+     if specimen.status == "pending":
+@@ -120,6 +168,8 @@ def save_draft(
+     )
+     db.commit()
+     db.refresh(specimen)
++    response.headers["ETag"] = specimen_etag(specimen)
++    response.headers["Cache-Control"] = "no-cache"
+     return SpecimenOut.model_validate(specimen)
+ 
+ 
+@@ -127,37 +177,85 @@ def save_draft(
+ def approve_specimen(
+     specimen_id: int,
+     payload: ApproveIn,
++    response: Response,
+     user: User = Depends(require_reviewer),
+     db: Session = Depends(get_db),
+ ):
+     specimen = _get_specimen(db, specimen_id)
+-    now = now_iso()
+-    db.add(
+-        ReviewEvent(
+-            specimen_id=specimen.id,
+-            action="approved",
+-            actor=user.name,
+-            note=payload.note,
+-            command_id=None,
+-            created_at=now,
++    command_id = payload.command_id
++    note = payload.note
++    existing = db.scalar(
++        select(ApproveCommand).where(
++            ApproveCommand.specimen_id == specimen_id,
++            ApproveCommand.command_id == command_id,
+         )
+     )
++    if existing is not None:
++        if (existing.note or None) != note:
++            raise ApiError(409, "COMMAND_ID_CONFLICT", "同一 commandId 已用于内容不同的请求，未执行")
++        response.headers["ETag"] = specimen_etag(specimen)
++        response.headers["Cache-Control"] = "no-cache"
++        return ApproveReceipt.model_validate(json.loads(existing.receipt_json))
++    if specimen.status == "approved":
++        raise ApiError(
++            409,
++            "ALREADY_APPROVED",
++            "该标本已通过审核；重放请使用首次的 commandId",
++        )
++    now = now_iso()
++    event = ReviewEvent(
++        specimen_id=specimen.id,
++        action="approved",
++        actor=user.name,
++        note=note,
++        command_id=command_id,
++        created_at=now,
++    )
++    db.add(event)
++    db.flush()
+     specimen.status = "approved"
+     specimen.version += 1
+     specimen.updated_at = now
+     specimen.updated_by = user.name
+     specimen.approved_at = now
+     specimen.approved_by = user.name
+-    db.commit()
+-    db.refresh(specimen)
+-    return ApproveReceipt(
+-        specimen_id=specimen.id,
+-        status="approved",
+-        version=specimen.version,
+-        approved_at=now,
+-        approved_by=user.name,
+-        note=payload.note,
++    receipt = {
++        "specimenId": specimen.id,
++        "commandId": command_id,
++        "status": "approved",
++        "version": specimen.version,
++        "approvedAt": now,
++        "approvedBy": user.name,
++        "auditId": event.id,
++        "note": note,
++    }
++    db.add(
++        ApproveCommand(
++            specimen_id=specimen.id,
++            command_id=command_id,
++            note=note,
++            receipt_json=json.dumps(receipt, ensure_ascii=False, separators=(",", ":")),
++            created_at=now,
++        )
+     )
++    try:
++        db.commit()
++    except IntegrityError:
++        db.rollback()
++        existing = db.scalar(
++            select(ApproveCommand).where(
++                ApproveCommand.specimen_id == specimen_id,
++                ApproveCommand.command_id == command_id,
++            )
++        )
++        if existing is not None and (existing.note or None) == note:
++            response.headers["ETag"] = specimen_etag(_get_specimen(db, specimen_id))
++            return ApproveReceipt.model_validate(json.loads(existing.receipt_json))
++        raise ApiError(409, "COMMAND_ID_CONFLICT", "同一 commandId 已用于内容不同的请求，未执行")
++    db.refresh(specimen)
++    response.headers["ETag"] = specimen_etag(specimen)
++    response.headers["Cache-Control"] = "no-cache"
++    return ApproveReceipt.model_validate(receipt)
+ 
+ 
+ def render_plate_svg(specimen: Specimen, width: int) -> str:
+@@ -194,16 +292,20 @@ def render_plate_svg(specimen: Specimen, width: int) -> str:
+ @router.get("/specimens/{specimen_id}/image")
+ def get_image(
+     specimen_id: int,
++    w: str | None = Query(default=None),
+     db: Session = Depends(get_db),
+ ):
+     specimen = _get_specimen(db, specimen_id)
+-    svg = render_plate_svg(specimen, PLATE_WIDTH)
++    if w not in {"320", "640", "1280"}:
++        raise ApiError(400, "INVALID_IMAGE_WIDTH", "图版宽度只接受 320、640、1280")
++    width = int(w)
++    svg = render_plate_svg(specimen, width)
+     return PlainResponse(
+         content=svg,
+         media_type="image/svg+xml",
+         headers={
+             "Cache-Control": "public, max-age=3600",
+-            "ETag": f'"plate-{specimen.id}-{PLATE_WIDTH}"',
++            "ETag": f'"plate-{specimen.id}-{width}"',
+             "X-Content-Type-Options": "nosniff",
+         },
+     )
+diff --git a/a/qingli_herbarium/api/app/schemas.py b/b/qingli_herbarium/api/app/schemas.py
+index c7a3fcd..037e8d7 100644
+--- a/a/qingli_herbarium/api/app/schemas.py
++++ b/b/qingli_herbarium/api/app/schemas.py
+@@ -1,4 +1,4 @@
+-"""旧台 Pydantic 契约模型（JSON 字段为 camelCase）。"""
++"""Pydantic 契约模型（JSON 字段为 camelCase）。"""
+ from __future__ import annotations
+ 
+ from pydantic import BaseModel, ConfigDict, Field, field_validator
+@@ -44,9 +44,7 @@ class SpecimenOut(CamelModel):
+ 
+ class SpecimenListOut(CamelModel):
+     items: list[SpecimenOut]
+-    page: int
+-    page_size: int
+-    total: int
++    next_cursor: str | None
+ 
+ 
+ class DraftIn(RequestModel):
+@@ -69,8 +67,17 @@ class DraftIn(RequestModel):
+ 
+ 
+ class ApproveIn(RequestModel):
++    command_id: str = Field(min_length=1, max_length=128)
+     note: str | None = Field(default=None, max_length=280)
+ 
++    @field_validator("command_id")
++    @classmethod
++    def command_id_not_blank(cls, value: str) -> str:
++        text = value.strip()
++        if not text:
++            raise ValueError("commandId 不能为空")
++        return text
++
+     @field_validator("note")
+     @classmethod
+     def normalize_note(cls, value: str | None) -> str | None:
+@@ -82,8 +89,60 @@ class ApproveIn(RequestModel):
+ 
+ class ApproveReceipt(CamelModel):
+     specimen_id: int
++    command_id: str
+     status: str
+     version: int
+     approved_at: str
+     approved_by: str
++    audit_id: int
+     note: str | None = None
++
++
++class ContextFilters(RequestModel):
++    status: str | None = None
++    family: str | None = None
++    collector: str | None = None
++
++    @field_validator("status")
++    @classmethod
++    def valid_status(cls, value: str | None) -> str | None:
++        if value is None or value == "":
++            return None
++        if value not in STATUSES:
++            raise ValueError("status 只能是 pending、draft、approved")
++        return value
++
++    @field_validator("family")
++    @classmethod
++    def normalize_family(cls, value: str | None) -> str | None:
++        if value is None:
++            return None
++        text = value.strip()
++        if not text:
++            return None
++        if len(text) > 60:
++            raise ValueError("family 超过 60 字符上限")
++        return text
++
++    @field_validator("collector")
++    @classmethod
++    def normalize_collector(cls, value: str | None) -> str | None:
++        if value is None:
++            return None
++        text = value.strip()
++        if not text:
++            return None
++        if len(text) > 80:
++            raise ValueError("collector 超过 80 字符上限")
++        return text
++
++
++class ContextIn(RequestModel):
++    last_specimen_id: int | None = None
++    filters: ContextFilters = Field(default_factory=ContextFilters)
++
++
++class ContextOut(CamelModel):
++    last_specimen_id: int | None
++    filters: ContextFilters
++    updated_at: str | None
+diff --git a/a/qingli_herbarium/api/app/seed.py b/b/qingli_herbarium/api/app/seed.py
+index 39d8e47..5dd40d3 100644
+--- a/a/qingli_herbarium/api/app/seed.py
++++ b/b/qingli_herbarium/api/app/seed.py
+@@ -16,7 +16,7 @@ from sqlalchemy import delete, func, select
+ 
+ from .db import get_sessionmaker
+ from .migrate import apply_migrations
+-from .models import ReviewEvent, Specimen, User
++from .models import ApproveCommand, ReviewEvent, Specimen, User, UserContext
+ from .seed_data import DEFAULT_COUNT, generate_seed
+ from .util import now_iso
+ 
+@@ -43,7 +43,7 @@ def _load_seed(seed_file: str | None) -> dict:
+ 
+ 
+ def _clear(db) -> None:
+-    for model in (ReviewEvent, Specimen, User):
++    for model in (ApproveCommand, ReviewEvent, UserContext, Specimen, User):
+         db.execute(delete(model))
+     db.commit()
+ 
+@@ -148,4 +148,4 @@ def main(argv: list[str] | None = None) -> int:
+ 
+ 
+ if __name__ == "__main__":
+-    raise SystemExit(main())
+\ No newline at end of file
++    raise SystemExit(main())
+diff --git a/a/qingli_herbarium/api/app/util.py b/b/qingli_herbarium/api/app/util.py
+index 453d92f..ee032f0 100644
+--- a/a/qingli_herbarium/api/app/util.py
++++ b/b/qingli_herbarium/api/app/util.py
+@@ -1,8 +1,59 @@
+-"""时间工具。"""
++"""时间、ETag 与游标的纯函数工具。"""
+ from __future__ import annotations
+ 
++import base64
++import hashlib
+ from datetime import datetime, timezone
+ 
+ 
+ def now_iso() -> str:
+     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
++
++
++def specimen_etag(specimen) -> str:
++    raw = f"{specimen.id}:{specimen.version}:{specimen.accession_no}:{specimen.updated_at}"
++    return '"' + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16] + '"'
++
++
++def normalize_etag(value: str) -> str:
++    text = value.strip()
++    if text.startswith("W/"):
++        text = text[2:].strip()
++    return text.strip('"')
++
++
++def etag_matches(header_value: str | None, etag: str) -> bool:
++    if not header_value:
++        return False
++    wanted = normalize_etag(etag)
++    for part in header_value.split(","):
++        token = part.strip()
++        if token == "*":
++            return True
++        if normalize_etag(token) == wanted:
++            return True
++    return False
++
++
++def encode_cursor(last_id: int) -> str:
++    raw = f"v1:{last_id}".encode("utf-8")
++    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
++
++
++def decode_cursor(token: str) -> int:
++    padded = token + "=" * (-len(token) % 4)
++    try:
++        raw = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
++        prefix, value = raw.split(":", 1)
++        if prefix != "v1":
++            raise ValueError("unknown cursor prefix")
++        parsed = int(value)
++        if parsed < 0:
++            raise ValueError("negative cursor")
++        return parsed
++    except Exception as exc:  # noqa: BLE001 - 契约要求的统一错误
++        raise ValueError("invalid cursor") from exc
++
++
++def escape_like(value: str) -> str:
++    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+diff --git a/a/qingli_herbarium/contracts/examples/detail.json b/b/qingli_herbarium/contracts/examples/detail.json
+index c33cc51..d21dc67 100644
+--- a/a/qingli_herbarium/contracts/examples/detail.json
++++ b/b/qingli_herbarium/contracts/examples/detail.json
+@@ -13,5 +13,4 @@
+   "updatedBy": "沈知遥",
+   "approvedAt": null,
+   "approvedBy": null
+-}
+-// 响应头还包含：ETag: "<不透明版本串>"
++}
+\ No newline at end of file
+diff --git a/a/qingli_herbarium/tests/test_baseline.py b/b/qingli_herbarium/tests/test_baseline.py
+index 84eb3a5..216d3af 100644
+--- a/a/qingli_herbarium/tests/test_baseline.py
++++ b/b/qingli_herbarium/tests/test_baseline.py
+@@ -1,18 +1,22 @@
+-"""旧台基线（页码分页、整行覆盖、非幂等审批、固定 1280 图版）。"""
++"""参考解基线：游标、ETag 草稿、幂等审批、图版选档与跨设备上下文。"""
+ from __future__ import annotations
+ 
+ import pytest
+ from fastapi.testclient import TestClient
++from sqlalchemy import func, select
+ 
+-from app.main import app
+-from app.seed import content_digest, seed_database
+ from app.db import get_sessionmaker
+-from app.routes.specimens import PLATE_WIDTH
+-from sqlalchemy import func, select
++from app.main import app
+ from app.models import Specimen
++from app.seed import content_digest, seed_database
+ 
+ R = {"X-Reviewer-Key": "ql-reviewer-demo"}
+ A = {"X-Reviewer-Key": "ql-assistant-demo"}
++FIELDS = ("family", "genus", "species", "collector", "locality")
++
++
++def fields_of(specimen: dict) -> dict:
++    return {name: specimen[name] for name in FIELDS}
+ 
+ 
+ @pytest.fixture(scope="module")
+@@ -22,84 +26,122 @@ def client():
+         yield test_client
+ 
+ 
++def walk(client, params=None):
++    items = []
++    cursor = None
++    pages = 0
++    while True:
++        query = dict(params or {})
++        query["limit"] = 24
++        if cursor:
++            query["cursor"] = cursor
++        response = client.get("/api/v1/specimens", params=query, headers=R)
++        assert response.status_code == 200
++        data = response.json()
++        items.extend(data["items"])
++        pages += 1
++        cursor = data["nextCursor"]
++        if not cursor:
++            return items, pages
++
++
+ def test_health_and_auth(client):
+     assert client.get("/api/v1/health").status_code == 200
+     assert client.get("/api/v1/specimens").status_code == 401
+-    me = client.get("/api/v1/me", headers=R)
+-    assert me.status_code == 200 and me.json()["role"] == "reviewer"
+-
+-
+-def test_page_based_list(client):
+-    first = client.get("/api/v1/specimens", headers=R)
+-    assert first.status_code == 200
+-    data = first.json()
+-    assert data["page"] == 0 and data["pageSize"] == 24 and data["total"] == 480
+-    assert len(data["items"]) == 24
+-    assert [item["accessionNo"] for item in data["items"]][:2] == ["QL-0001", "QL-0002"]
+-    second = client.get("/api/v1/specimens", params={"page": 1}, headers=R).json()
+-    assert second["page"] == 1
+-    assert set(item["id"] for item in first.json()["items"]).isdisjoint(item["id"] for item in second["items"])
+-    last = client.get("/api/v1/specimens", params={"page": 19}, headers=R).json()
+-    assert len(last["items"]) == 24 and last["items"][-1]["accessionNo"] == "QL-0480"
+-    empty = client.get("/api/v1/specimens", params={"page": 20}, headers=R).json()
+-    assert empty["items"] == [] and empty["total"] == 480
+-
+-
+-def test_filters(client):
+-    pending = client.get("/api/v1/specimens", params={"status": "pending", "page": 0}, headers=R).json()
+-    assert pending["total"] == 300 and all(item["status"] == "pending" for item in pending["items"])
+-    oak = client.get("/api/v1/specimens", params={"family": "壳斗科", "page": 0}, headers=R).json()
+-    assert oak["total"] == 60 and all(item["family"] == "壳斗科" for item in oak["items"])
+-    collector = client.get("/api/v1/specimens", params={"collector": "沈知遥", "page": 0}, headers=R).json()
+-    assert collector["total"] == 20 and all("沈知遥" in item["collector"] for item in collector["items"])
+-
+-
+-def test_detail_and_not_found(client):
+-    detail = client.get("/api/v1/specimens/1", headers=R)
+-    assert detail.status_code == 200
+-    body = detail.json()
+-    assert body["accessionNo"] == "QL-0001" and body["status"] == "pending"
+-    for key in ("family", "genus", "species", "collector", "locality", "collectionDate"):
+-        assert key in body
++    assert client.get("/api/v1/me", headers=R).json()["role"] == "reviewer"
++
++
++def test_cursor_pages_all_480(client):
++    first = client.get("/api/v1/specimens", headers=R).json()
++    assert len(first["items"]) == 24 and first["nextCursor"]
++    items, pages = walk(client)
++    assert len(items) == 480 and pages == 20
++    assert items[0]["accessionNo"] == "QL-0001" and items[-1]["accessionNo"] == "QL-0480"
++    assert len({item["id"] for item in items}) == 480
++
++
++def test_filters_and_combinations(client):
++    pending, _ = walk(client, {"status": "pending"})
++    draft, _ = walk(client, {"status": "draft"})
++    approved, _ = walk(client, {"status": "approved"})
++    assert (len(pending), len(draft), len(approved)) == (300, 120, 60)
++    oak, _ = walk(client, {"family": "壳斗科"})
++    assert len(oak) == 60 and all(item["family"] == "壳斗科" for item in oak)
++    pending_oak, _ = walk(client, {"status": "pending", "family": "壳斗科"})
++    assert len(pending_oak) == 36 and all(item["status"] == "pending" and item["family"] == "壳斗科" for item in pending_oak)
++    collector, _ = walk(client, {"collector": "沈知遥"})
++    assert len(collector) == 20 and all("沈知遥" in item["collector"] for item in collector)
++
++
++def test_detail_etag_and_304(client):
++    first = client.get("/api/v1/specimens/1", headers=R)
++    etag = first.headers.get("ETag")
++    assert etag and etag.startswith('"')
++    assert client.get("/api/v1/specimens/1", headers={**R, "If-None-Match": etag}).status_code == 304
+     assert client.get("/api/v1/specimens/999999", headers=R).status_code == 404
+ 
+ 
+-def test_assistant_is_read_only(client):
+-    specimen = client.get("/api/v1/specimens/2", headers=R).json()
+-    fields = {key: specimen[key] for key in ("family", "genus", "species", "collector", "locality")}
+-    assert client.put("/api/v1/specimens/2/draft", json=fields, headers=A).status_code == 403
+-    assert client.post("/api/v1/specimens/2/approve", json={}, headers=A).status_code == 403
+-
+-
+-def test_draft_overwrites_and_approve(client):
++def test_assistant_read_only(client):
+     specimen = client.get("/api/v1/specimens/2", headers=R).json()
+-    fields = {key: specimen[key] for key in ("family", "genus", "species", "collector", "locality")}
+-    fields["species"] = "baseline-species"
+-    saved = client.put("/api/v1/specimens/2/draft", json=fields, headers=R)
+-    assert saved.status_code == 200
+-    assert saved.json()["species"] == "baseline-species"
+-    assert saved.json()["status"] == "draft"
+-    assert saved.json()["version"] == specimen["version"] + 1
+-
+-    approved = client.post("/api/v1/specimens/2/approve", json={"note": "旧审批"}, headers=R)
+-    assert approved.status_code == 200
+-    receipt = approved.json()
+-    assert receipt["status"] == "approved"
+-    assert client.get("/api/v1/specimens/2", headers=R).json()["status"] == "approved"
+-
+-
+-def test_image_is_fixed_1280(client):
+-    response = client.get("/api/v1/specimens/3/image")
+-    assert response.status_code == 200
+-    assert response.headers["content-type"].startswith("image/svg+xml")
+-    assert f'width="{PLATE_WIDTH}"' in response.text and 'height="960"' in response.text
+-    asked_320 = client.get("/api/v1/specimens/3/image", params={"w": 320})
+-    assert f'width="{PLATE_WIDTH}"' in asked_320.text, "旧台忽略 w 参数，始终返回 1280 图版"
+-
+-
+-def test_old_context_route_is_absent(client):
+-    assert client.get("/api/v1/me/context", headers=R).status_code == 404
+-    assert client.get("/api/v1/specimens", params={"cursor": "x"}, headers=R).json().get("nextCursor") is None
++    etag = client.get("/api/v1/specimens/2", headers=R).headers["ETag"]
++    assert client.put("/api/v1/specimens/2/draft", json=fields_of(specimen), headers={**A, "If-Match": etag}).status_code == 403
++    assert client.post("/api/v1/specimens/2/approve", json={"commandId": "assistant-1"}, headers=A).status_code == 403
++
++
++def test_versioned_draft_and_conflict(client):
++    before = client.get("/api/v1/specimens/3", headers=R)
++    specimen = before.json()
++    etag = before.headers["ETag"]
++    base = fields_of(specimen)
++    assert client.put("/api/v1/specimens/3/draft", json=base, headers=R).status_code == 428
++
++    changed = dict(base, species="baseline-new")
++    saved = client.put("/api/v1/specimens/3/draft", json=changed, headers={**R, "If-Match": etag})
++    assert saved.status_code == 200 and saved.json()["species"] == "baseline-new"
++    new_etag = saved.headers["ETag"]
++    assert new_etag != etag
++
++    conflict = client.put("/api/v1/specimens/3/draft", json=dict(base, collector="另一设备"), headers={**R, "If-Match": etag})
++    assert conflict.status_code == 409 and conflict.json()["code"] == "DRAFT_CONFLICT"
++    body = conflict.json()
++    assert body["latest"]["species"] == "baseline-new" and "collector" in body["conflictFields"]
++
++
++def test_approve_is_idempotent(client):
++    specimen = client.get("/api/v1/specimens/4", headers=R).json()
++    payload = {"commandId": "baseline-approve-4", "note": "基线审批"}
++    first = client.post("/api/v1/specimens/4/approve", json=payload, headers=R)
++    assert first.status_code == 200
++    receipt = first.json()
++    assert receipt["version"] == specimen["version"] + 1
++    replay = client.post("/api/v1/specimens/4/approve", json=payload, headers=R)
++    assert replay.status_code == 200 and replay.json() == receipt
++    changed = client.post("/api/v1/specimens/4/approve", json={"commandId": "baseline-approve-4", "note": "改备注"}, headers=R)
++    assert changed.status_code == 409
++    another = client.post("/api/v1/specimens/4/approve", json={"commandId": "baseline-approve-4b"}, headers=R)
++    assert another.status_code == 409
++
++
++def test_image_width_buckets(client):
++    for width in (320, 640, 1280):
++        response = client.get("/api/v1/specimens/5/image", params={"w": width})
++        assert response.status_code == 200
++        assert response.headers["content-type"].startswith("image/svg+xml")
++        assert f'width="{width}"' in response.text and f'height="{width * 3 // 4}"' in response.text
++        again = client.get("/api/v1/specimens/5/image", params={"w": width})
++        assert again.content == response.content
++    assert client.get("/api/v1/specimens/5/image", params={"w": 500}).status_code == 400
++    assert client.get("/api/v1/specimens/5/image").status_code == 400
++
++
++def test_context_roundtrip_and_isolation(client):
++    assert client.get("/api/v1/me/context", headers=R).json()["lastSpecimenId"] is None
++    desired = {"lastSpecimenId": 7, "filters": {"status": "draft", "family": "壳斗科", "collector": "沈"}}
++    assert client.put("/api/v1/me/context", json=desired, headers=R).status_code == 200
++    saved = client.get("/api/v1/me/context", headers=R).json()
++    assert saved["lastSpecimenId"] == 7 and saved["filters"]["family"] == "壳斗科"
++    assert client.get("/api/v1/me/context", headers=A).json()["lastSpecimenId"] is None
++    assert client.put("/api/v1/me/context", json={"lastSpecimenId": 999999, "filters": {}}, headers=R).status_code == 422
+ 
+ 
+ def test_seed_deterministic(client):
+@@ -112,5 +154,4 @@ def test_seed_deterministic(client):
+     db = get_sessionmaker()()
+     second = content_digest(db)
+     db.close()
+-    assert count == 480
+-    assert first == second
++    assert count == 480 and first == second
+diff --git a/a/qingli_herbarium/web/src/App.tsx b/b/qingli_herbarium/web/src/App.tsx
+index 4423d09..a179529 100644
+--- a/a/qingli_herbarium/web/src/App.tsx
++++ b/b/qingli_herbarium/web/src/App.tsx
+@@ -3,12 +3,25 @@ import {
+   ApiError,
+   NetworkError,
+   approveSpecimen,
++  draftConflictFrom,
++  getContext,
+   getSpecimen,
+   imageUrl,
+   listSpecimens,
++  putContext,
+   saveDraft,
+ } from "./api";
+-import { pageCount, pageRangeLabel } from "./lib/format";
++import { defaultChoices, mergeConflictFields, type MergeChoice } from "./lib/merge";
++import {
++  enqueueEntry,
++  newCommandId,
++  newEntryId,
++  readOutbox,
++  removeEntriesFor,
++  removeEntry,
++  type OutboxEntry,
++} from "./lib/outbox";
++import { pickPlateWidth } from "./lib/responsive";
+ import {
+   EDITABLE_FIELDS,
+   EMPTY_FILTERS,
+@@ -19,7 +32,9 @@ import {
+   STATUS_LABELS,
+   STATUS_ORDER,
+   fieldsOf,
++  sameFields,
+   type ApproveReceipt,
++  type DraftConflict,
+   type EditableField,
+   type Filters,
+   type Role,
+@@ -57,17 +72,22 @@ function errorText(error: unknown): string {
+   return "操作失败，请稍后重试";
+ }
+ 
++function toServerFilters(filters: Filters): { status: string | null; family: string | null; collector: string | null } {
++  return {
++    status: filters.status || null,
++    family: filters.family || null,
++    collector: filters.collector || null,
++  };
++}
++
++function filtersFromServer(input: { status: string | null; family: string | null; collector: string | null } | null | undefined): Filters {
++  return { status: input?.status ?? "", family: input?.family ?? "", collector: input?.collector ?? "" };
++}
++
+ export default function App() {
+   const [role, setRole] = useState<Role | null>(() => readRole());
+   if (!role) {
+-    return (
+-      <LoginScreen
+-        onPick={(next) => {
+-          storeRole(next);
+-          setRole(next);
+-        }}
+-      />
+-    );
++    return <LoginScreen onPick={(next) => { storeRole(next); setRole(next); }} />;
+   }
+   return (
+     <Workbench
+@@ -88,7 +108,7 @@ function LoginScreen({ onPick }: { onPick: (role: Role) => void }) {
+         <p className="eyebrow">青栎标本馆 · 虚构馆藏演示</p>
+         <h1 className="login-title">著录复核台</h1>
+         <p className="login-note">
+-          480 条合成标本的著录复核工作台。馆员可暂存与送审；助理只读。
++          480 条合成标本的著录复核工作台。馆员可在桌面、平板与手机之间连续暂存与送审；助理只读。
+         </p>
+         <button type="button" className="primary login-button" onClick={() => onPick("reviewer")}>
+           馆员 沈知遥（可编辑）
+@@ -96,7 +116,7 @@ function LoginScreen({ onPick }: { onPick: (role: Role) => void }) {
+         <button type="button" className="login-button" onClick={() => onPick("assistant")}>
+           助理 陆青禾（只读）
+         </button>
+-        <p className="login-foot">桌面工作台 · 页码分页 · 整页复核</p>
++        <p className="login-foot">跨端续审 · 版本草稿 · 冲突合并 · 离线重放</p>
+       </div>
+     </div>
+   );
+@@ -105,19 +125,21 @@ function LoginScreen({ onPick }: { onPick: (role: Role) => void }) {
+ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+   const identity = IDENTITIES[role];
+   const canWrite = role === "reviewer";
+-  const pageSize = 24;
+ 
+   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+   const [items, setItems] = useState<Specimen[]>([]);
+-  const [page, setPage] = useState(0);
+-  const [total, setTotal] = useState(0);
++  const [nextCursor, setNextCursor] = useState<string | null>(null);
+   const [listLoading, setListLoading] = useState(false);
+   const [listError, setListError] = useState<string | null>(null);
+   const [loadedOnce, setLoadedOnce] = useState(false);
+   const [selectedId, setSelectedId] = useState<number | null>(null);
++  const [mobileShowList, setMobileShowList] = useState(false);
+   const [detail, setDetail] = useState<Specimen | null>(null);
+   const [detailLoading, setDetailLoading] = useState(false);
++  const [etag, setEtag] = useState("");
+   const [edits, setEdits] = useState<Record<number, SpecimenFields>>({});
++  const [conflict, setConflict] = useState<DraftConflict | null>(null);
++  const [pendingOps, setPendingOps] = useState<OutboxEntry[]>([]);
+   const [busy, setBusy] = useState(false);
+   const [toasts, setToasts] = useState<Toast[]>([]);
+ 
+@@ -125,11 +147,13 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+   const selectedIdRef = useRef<number | null>(selectedId);
+   const itemsRef = useRef(items);
+   const detailRef = useRef(detail);
++  const etagRef = useRef(etag);
+   const editsRef = useRef(edits);
+   filtersRef.current = filters;
+   selectedIdRef.current = selectedId;
+   itemsRef.current = items;
+   detailRef.current = detail;
++  etagRef.current = etag;
+   editsRef.current = edits;
+ 
+   const toastSeq = useRef(0);
+@@ -141,12 +165,13 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     }, 4500);
+   }, []);
+ 
+-  const applySaved = useCallback((specimen: Specimen) => {
++  const applySaved = useCallback((specimen: Specimen, nextEtag: string) => {
+     setDetail((prev) => (prev && prev.id === specimen.id ? specimen : prev));
+     setItems((prev) => prev.map((item) => (item.id === specimen.id ? specimen : item)));
++    if (selectedIdRef.current === specimen.id) setEtag(nextEtag);
+   }, []);
+ 
+-  const applyReceipt = useCallback((receipt: ApproveReceipt) => {
++  const applyReceipt = useCallback((receipt: ApproveReceipt, nextEtag: string) => {
+     setDetail((prev) =>
+       prev && prev.id === receipt.specimenId
+         ? {
+@@ -175,6 +200,7 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+           : item,
+       ),
+     );
++    if (selectedIdRef.current === receipt.specimenId) setEtag(nextEtag);
+   }, []);
+ 
+   const clearEdit = useCallback((id: number) => {
+@@ -192,11 +218,16 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+       const req = ++detailReqRef.current;
+       setDetailLoading(true);
+       try {
+-        const specimen = await getSpecimen(identity.key, id);
++        const result = await getSpecimen(identity.key, id);
+         if (req !== detailReqRef.current) return;
+-        if (selectedIdRef.current === id) setDetail(specimen);
++        if (selectedIdRef.current === id) {
++          setDetail(result.specimen);
++          setEtag(result.etag);
++        }
+       } catch (error) {
+-        if (!quiet && req === detailReqRef.current) pushToast(errorText(error), "error");
++        if (!quiet && req === detailReqRef.current) {
++          pushToast(errorText(error), "error");
++        }
+       } finally {
+         if (req === detailReqRef.current) setDetailLoading(false);
+       }
+@@ -204,24 +235,45 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     [identity.key, pushToast],
+   );
+ 
++  const contextTimer = useRef<number | undefined>(undefined);
++  const queueContext = useCallback(
++    (nextFilters: Filters, lastSpecimenId: number | null) => {
++      window.clearTimeout(contextTimer.current);
++      contextTimer.current = window.setTimeout(() => {
++        void putContext(identity.key, { lastSpecimenId, filters: toServerFilters(nextFilters) }).catch(() => {});
++      }, 300);
++    },
++    [identity.key],
++  );
++
++  const selectById = useCallback(
++    (id: number) => {
++      selectedIdRef.current = id;
++      setSelectedId(id);
++      setMobileShowList(false);
++      void loadDetail(id);
++      queueContext(filtersRef.current, id);
++    },
++    [loadDetail, queueContext],
++  );
++
+   const listReqRef = useRef(0);
+   const reloadList = useCallback(
+-    async (nextFilters: Filters, nextPage: number) => {
++    async (nextFilters: Filters) => {
+       const req = ++listReqRef.current;
+       setListLoading(true);
+       setListError(null);
+       try {
+-        const data = await listSpecimens(identity.key, nextFilters, nextPage);
++        const page = await listSpecimens(identity.key, nextFilters, null, 24);
+         if (req !== listReqRef.current) return;
+-        setItems(data.items);
+-        setPage(data.page);
+-        setTotal(data.total);
++        setItems(page.items);
++        setNextCursor(page.nextCursor);
+         setLoadedOnce(true);
+       } catch (error) {
+         if (req === listReqRef.current) {
+           setListError(errorText(error));
+           setItems([]);
+-          setTotal(0);
++          setNextCursor(null);
+           setLoadedOnce(true);
+         }
+       } finally {
+@@ -231,14 +283,25 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     [identity.key],
+   );
+ 
+-  const selectById = useCallback(
+-    (id: number) => {
+-      selectedIdRef.current = id;
+-      setSelectedId(id);
+-      void loadDetail(id);
+-    },
+-    [loadDetail],
+-  );
++  const loadMore = useCallback(async () => {
++    const cursor = nextCursor;
++    if (!cursor) return;
++    const req = ++listReqRef.current;
++    setListLoading(true);
++    try {
++      const page = await listSpecimens(identity.key, filtersRef.current, cursor, 24);
++      if (req !== listReqRef.current) return;
++      setItems((prev) => {
++        const seen = new Set(prev.map((item) => item.id));
++        return [...prev, ...page.items.filter((item) => !seen.has(item.id))];
++      });
++      setNextCursor(page.nextCursor);
++    } catch (error) {
++      pushToast(errorText(error), "error");
++    } finally {
++      if (req === listReqRef.current) setListLoading(false);
++    }
++  }, [identity.key, nextCursor, pushToast]);
+ 
+   const moveSelection = useCallback(
+     (delta: number) => {
+@@ -257,8 +320,40 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     [selectById],
+   );
+ 
++  const replayRef = useRef<() => Promise<void>>(async () => {});
++  const replayInFlight = useRef(false);
++
+   useEffect(() => {
+-    void reloadList(EMPTY_FILTERS, 0);
++    let cancelled = false;
++    void (async () => {
++      setPendingOps(readOutbox());
++      let restoredFilters: Filters = EMPTY_FILTERS;
++      let restoreId: number | null = null;
++      try {
++        const context = await getContext(identity.key);
++        if (cancelled) return;
++        restoredFilters = filtersFromServer(context.filters);
++        restoreId = context.lastSpecimenId ?? null;
++      } catch {
++        restoredFilters = EMPTY_FILTERS;
++      }
++      if (cancelled) return;
++      filtersRef.current = restoredFilters;
++      setFilters(restoredFilters);
++      await reloadList(restoredFilters);
++      if (cancelled) return;
++      const queued = readOutbox();
++      setPendingOps(queued);
++      if (restoreId !== null) {
++        selectedIdRef.current = restoreId;
++        setSelectedId(restoreId);
++        void loadDetail(restoreId, true);
++      }
++      if (queued.length > 0 && navigator.onLine) void replayRef.current();
++    })();
++    return () => {
++      cancelled = true;
++    };
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [identity.key]);
+ 
+@@ -283,25 +378,102 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     return () => window.removeEventListener("keydown", onKeyDown);
+   }, [moveSelection]);
+ 
++  useEffect(() => () => window.clearTimeout(contextTimer.current), []);
++
++  const enqueueOffline = useCallback((entry: OutboxEntry) => {
++    setPendingOps(enqueueEntry(entry));
++  }, []);
++
++  const openConflict = useCallback(
++    (next: DraftConflict) => {
++      setConflict(next);
++      pushToast("检测到草稿冲突，请逐字段合并后再暂存", "warn");
++    },
++    [pushToast],
++  );
++
++  const replay = useCallback(async () => {
++    if (replayInFlight.current) return;
++    if (!navigator.onLine) return;
++    if (readOutbox().length === 0) {
++      setPendingOps([]);
++      return;
++    }
++    replayInFlight.current = true;
++    try {
++      for (const entry of readOutbox()) {
++        if (entry.kind === "draft") {
++          try {
++            const result = await saveDraft(identity.key, entry.specimenId, entry.fields, entry.ifMatch);
++            removeEntry(entry.id);
++            setPendingOps(readOutbox());
++            applySaved(result.specimen, result.etag);
++            clearEdit(entry.specimenId);
++            pushToast("离线草稿已同步");
++          } catch (error) {
++            if (error instanceof NetworkError) break;
++            if (error instanceof ApiError && error.code === "DRAFT_CONFLICT") {
++              removeEntry(entry.id);
++              removeEntriesFor(entry.specimenId, "approve");
++              setPendingOps(readOutbox());
++              setConflict(draftConflictFrom(error, entry.specimenId, entry.fields));
++              pushToast("离线草稿与服务器版本冲突，请逐字段合并", "warn");
++              break;
++            }
++            if (error instanceof ApiError && error.code === "ALREADY_APPROVED") {
++              removeEntry(entry.id);
++              removeEntriesFor(entry.specimenId, "approve");
++              setPendingOps(readOutbox());
++              pushToast("该标本已通过审核，离线草稿未写入", "warn");
++              continue;
++            }
++            removeEntry(entry.id);
++            setPendingOps(readOutbox());
++            pushToast(errorText(error), "error");
++          }
++        } else {
++          try {
++            const result = await approveSpecimen(identity.key, entry.specimenId, entry.commandId);
++            removeEntry(entry.id);
++            setPendingOps(readOutbox());
++            applyReceipt(result.receipt, result.etag);
++            clearEdit(entry.specimenId);
++            pushToast("离线送审已同步");
++          } catch (error) {
++            if (error instanceof NetworkError) break;
++            removeEntry(entry.id);
++            setPendingOps(readOutbox());
++            if (error instanceof ApiError && error.code === "ALREADY_APPROVED") pushToast("该标本已通过审核", "warn");
++            else pushToast(errorText(error), "error");
++          }
++        }
++      }
++    } finally {
++      replayInFlight.current = false;
++      setPendingOps(readOutbox());
++    }
++  }, [identity.key, applySaved, applyReceipt, clearEdit, pushToast]);
++  replayRef.current = replay;
++
++  useEffect(() => {
++    const onOnline = () => {
++      void replayRef.current();
++    };
++    window.addEventListener("online", onOnline);
++    return () => window.removeEventListener("online", onOnline);
++  }, []);
++
+   const selectedSpecimen = selectedId !== null && detail && detail.id === selectedId ? detail : null;
+   const form: SpecimenFields | null =
+     selectedId === null ? null : edits[selectedId] ?? (selectedSpecimen ? fieldsOf(selectedSpecimen) : null);
+   const canEdit = canWrite && selectedSpecimen !== null && selectedSpecimen.status !== "approved";
+-  const totalPages = pageCount(total, pageSize);
+ 
+   function applyFilter(patch: Partial<Filters>) {
+     const next = { ...filtersRef.current, ...patch };
+     filtersRef.current = next;
+     setFilters(next);
+-    setPage(0);
+-    void reloadList(next, 0);
+-  }
+-
+-  function changePage(delta: number) {
+-    const next = Math.min(totalPages - 1, Math.max(0, page + delta));
+-    if (next === page) return;
+-    setPage(next);
+-    void reloadList(filtersRef.current, next);
++    void reloadList(next);
++    queueContext(next, selectedIdRef.current);
+   }
+ 
+   function changeField(field: EditableField, value: string) {
+@@ -322,12 +494,22 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     }
+     setBusy(true);
+     try {
+-      const specimen = await saveDraft(identity.key, id, local);
+-      applySaved(specimen);
++      const result = await saveDraft(identity.key, id, local, etagRef.current);
++      applySaved(result.specimen, result.etag);
+       clearEdit(id);
+       pushToast("草稿已保存");
+     } catch (error) {
+-      pushToast(errorText(error), "error");
++      if (error instanceof NetworkError) {
++        enqueueOffline({ id: newEntryId(), kind: "draft", specimenId: id, fields: local, ifMatch: etagRef.current, createdAt: Date.now() });
++        pushToast("网络不可用，草稿已排队，恢复后自动重放", "warn");
++      } else if (error instanceof ApiError && error.code === "DRAFT_CONFLICT") {
++        openConflict(draftConflictFrom(error, id, local));
++      } else if (error instanceof ApiError && error.code === "ALREADY_APPROVED") {
++        pushToast("该标本已通过审核，著录锁定", "warn");
++        void loadDetail(id, true);
++      } else {
++        pushToast(errorText(error), "error");
++      }
+     } finally {
+       setBusy(false);
+     }
+@@ -336,17 +518,55 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+   async function handleApprove() {
+     const id = selectedIdRef.current;
+     const current = detailRef.current;
+-    if (!canWrite || id === null || !current || current.id !== id) return;
++    const local = id === null ? null : editsRef.current[id] ?? (current && current.id === id ? fieldsOf(current) : null);
++    if (!canWrite || id === null || !local || !current || current.id !== id) return;
+     if (current.status === "approved") {
+       pushToast("该标本已通过审核", "warn");
+       return;
+     }
+     setBusy(true);
++    const commandId = newCommandId();
+     try {
+-      const receipt = await approveSpecimen(identity.key, id);
+-      applyReceipt(receipt);
+-      clearEdit(id);
+-      pushToast("已送审通过");
++      if (!sameFields(local, fieldsOf(current))) {
++        try {
++          const saved = await saveDraft(identity.key, id, local, etagRef.current);
++          applySaved(saved.specimen, saved.etag);
++          clearEdit(id);
++        } catch (error) {
++          if (error instanceof NetworkError) {
++            enqueueOffline({ id: newEntryId(), kind: "draft", specimenId: id, fields: local, ifMatch: etagRef.current, createdAt: Date.now() });
++            enqueueOffline({ id: newEntryId(), kind: "approve", specimenId: id, commandId, createdAt: Date.now() });
++            pushToast("网络不可用，暂存与送审已排队，恢复后自动重放", "warn");
++            return;
++          }
++          if (error instanceof ApiError && error.code === "DRAFT_CONFLICT") {
++            openConflict(draftConflictFrom(error, id, local));
++            return;
++          }
++          if (error instanceof ApiError && error.code === "ALREADY_APPROVED") {
++            pushToast("该标本已通过审核，著录锁定", "warn");
++            void loadDetail(id, true);
++            return;
++          }
++          throw error;
++        }
++      }
++      try {
++        const result = await approveSpecimen(identity.key, id, commandId);
++        applyReceipt(result.receipt, result.etag);
++        clearEdit(id);
++        pushToast("已送审通过");
++      } catch (error) {
++        if (error instanceof NetworkError) {
++          enqueueOffline({ id: newEntryId(), kind: "approve", specimenId: id, commandId, createdAt: Date.now() });
++          pushToast("网络不可用，送审已排队，恢复后自动重放", "warn");
++        } else if (error instanceof ApiError && error.code === "ALREADY_APPROVED") {
++          pushToast("该标本已通过审核", "warn");
++          void loadDetail(id, true);
++        } else {
++          pushToast(errorText(error), "error");
++        }
++      }
+     } catch (error) {
+       pushToast(errorText(error), "error");
+     } finally {
+@@ -354,6 +574,50 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     }
+   }
+ 
++  async function submitMerge(merged: SpecimenFields) {
++    if (!conflict) return;
++    const target = conflict;
++    setBusy(true);
++    try {
++      const result = await saveDraft(identity.key, target.specimenId, merged, target.etag);
++      setConflict(null);
++      applySaved(result.specimen, result.etag);
++      clearEdit(target.specimenId);
++      pushToast("已合并并暂存");
++    } catch (error) {
++      if (error instanceof NetworkError) {
++        enqueueOffline({ id: newEntryId(), kind: "draft", specimenId: target.specimenId, fields: merged, ifMatch: target.etag, createdAt: Date.now() });
++        setConflict(null);
++        pushToast("网络不可用，合并后的草稿已排队", "warn");
++      } else if (error instanceof ApiError && error.code === "DRAFT_CONFLICT") {
++        setConflict(draftConflictFrom(error, target.specimenId, merged));
++        pushToast("合并期间又出现新版本，请再次确认冲突字段", "warn");
++      } else if (error instanceof ApiError && error.code === "ALREADY_APPROVED") {
++        setConflict(null);
++        pushToast("该标本已通过审核，著录锁定", "warn");
++        void loadDetail(target.specimenId, true);
++      } else {
++        pushToast(errorText(error), "error");
++      }
++    } finally {
++      setBusy(false);
++    }
++  }
++
++  function discardConflict() {
++    if (!conflict) return;
++    const target = conflict;
++    clearEdit(target.specimenId);
++    if (selectedIdRef.current === target.specimenId) {
++      setDetail(target.latest);
++      setEtag(target.etag);
++    }
++    setConflict(null);
++    pushToast("已放弃本地修改，显示最新版本");
++  }
++
++  const workspaceClass = `workspace${selectedId !== null ? " has-selection" : ""}${mobileShowList ? " show-list" : ""}`;
++
+   return (
+     <div className="app-shell">
+       <header className="topbar">
+@@ -365,12 +629,17 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+           </div>
+         </div>
+         <div className="topbar-right">
++          {pendingOps.length > 0 && (
++            <button type="button" className="outbox-badge" data-role="outbox" onClick={() => void replayRef.current()}>
++              待重放 {pendingOps.length}
++            </button>
++          )}
+           <span className="identity-chip">{role === "reviewer" ? "馆员" : "助理"} · {identity.name}</span>
+           <button type="button" className="ghost" onClick={onLogout}>切换身份</button>
+         </div>
+       </header>
+ 
+-      <main className="workspace">
++      <main className={workspaceClass}>
+         <nav className="pane pane-list" aria-label="标本列表">
+           <div className="pane-head">
+             <div>
+@@ -430,12 +699,10 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+               </li>
+             ))}
+           </ul>
+-          {loadedOnce && (
+-            <div className="pager">
+-              <button type="button" onClick={() => changePage(-1)} disabled={page <= 0 || listLoading}>上一页</button>
+-              <span className="pager-label">{pageRangeLabel(page, total, pageSize)}</span>
+-              <button type="button" onClick={() => changePage(1)} disabled={page >= totalPages - 1 || listLoading}>下一页</button>
+-            </div>
++          {nextCursor && (
++            <button type="button" className="load-more" onClick={() => void loadMore()} disabled={listLoading}>
++              {listLoading ? "加载中…" : "加载更多"}
++            </button>
+           )}
+         </nav>
+ 
+@@ -443,9 +710,12 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+           {selectedSpecimen ? (
+             <>
+               <div className="detail-head">
+-                <div>
+-                  <p className="eyebrow">著录详情</p>
+-                  <h2 className="detail-acc">{selectedSpecimen.accessionNo}</h2>
++                <div className="detail-title-wrap">
++                  <button type="button" className="ghost back-button" onClick={() => setMobileShowList(true)}>返回列表</button>
++                  <div>
++                    <p className="eyebrow">著录详情</p>
++                    <h2 className="detail-acc">{selectedSpecimen.accessionNo}</h2>
++                  </div>
+                 </div>
+                 <span className={`status-pill status-${selectedSpecimen.status}`} data-role="status">{STATUS_LABELS[selectedSpecimen.status]}</span>
+               </div>
+@@ -478,9 +748,9 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+               </div>
+               {!canWrite && <p className="readonly-note">助理身份只读：可查看与筛选，不能暂存或送审。</p>}
+               {selectedSpecimen.status === "approved" && (
+-                <p className="locked-note">已通过审核，著录锁定。</p>
++                <p className="locked-note">已通过审核，著录锁定；该标本不再接受草稿修改或再次送审。</p>
+               )}
+-              <div className="detail-actions">
++              <div className="detail-actions desktop-actions">
+                 <button type="button" className="primary" onClick={() => void handleSaveDraft()} disabled={!canEdit || busy}>保存草稿</button>
+                 <button type="button" className="accent" onClick={() => void handleApprove()} disabled={!canEdit || busy}>送审通过</button>
+               </div>
+@@ -494,29 +764,30 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+         </section>
+ 
+         <section className="pane pane-plate" aria-label="图版">
+-          {selectedSpecimen ? (
+-            <figure className="plate">
+-              <div className="plate-frame">
+-                <img
+-                  src={imageUrl(selectedSpecimen.id)}
+-                  data-width={1280}
+-                  width={1280}
+-                  height={960}
+-                  alt={`标本图版 ${selectedSpecimen.accessionNo}`}
+-                  draggable={false}
+-                />
+-              </div>
+-              <figcaption className="plate-caption">
+-                <span>{selectedSpecimen.accessionNo} · {selectedSpecimen.family}</span>
+-                <span className="plate-dims">1280 宽 · 固定单图</span>
+-              </figcaption>
+-            </figure>
+-          ) : (
+-            <div className="plate-empty">选择标本后显示图版</div>
+-          )}
++          {selectedSpecimen ? <Plate specimen={selectedSpecimen} /> : <div className="plate-empty">选择标本后显示图版</div>}
+         </section>
+       </main>
+ 
++      {selectedId !== null && !mobileShowList && (
++        <div className="mobile-drawer" role="region" aria-label="底部操作抽屉">
++          <div className="drawer-head">
++            <span className="drawer-grip" aria-hidden="true" />
++            <span className="drawer-title">
++              {selectedSpecimen ? `${selectedSpecimen.accessionNo} · ${STATUS_LABELS[selectedSpecimen.status]}` : "正在读取标本…"}
++            </span>
++          </div>
++          <div className="drawer-actions">
++            <button type="button" className="primary" onClick={() => void handleSaveDraft()} disabled={!canEdit || busy}>保存草稿</button>
++            <button type="button" className="accent" onClick={() => void handleApprove()} disabled={!canEdit || busy}>送审通过</button>
++          </div>
++          {!canWrite && <p className="drawer-note">助理身份只读</p>}
++        </div>
++      )}
++
++      {conflict && (
++        <ConflictDialog conflict={conflict} busy={busy} onMerge={(merged) => void submitMerge(merged)} onDiscard={discardConflict} />
++      )}
++
+       <div className="toast-stack" aria-live="polite">
+         {toasts.map((toast) => (
+           <div key={toast.id} className={`toast toast-${toast.tone}`} data-role="toast">{toast.text}</div>
+@@ -525,3 +796,127 @@ function Workbench({ role, onLogout }: { role: Role; onLogout: () => void }) {
+     </div>
+   );
+ }
++
++function Plate({ specimen }: { specimen: Specimen }) {
++  const imgRef = useRef<HTMLImageElement>(null);
++  const [bucket, setBucket] = useState<number>(() => pickPlateWidth(320, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1));
++
++  useEffect(() => {
++    const img = imgRef.current;
++    if (!img) return;
++    const measure = () => {
++      const rect = img.getBoundingClientRect();
++      if (rect.width <= 0) return;
++      const next = pickPlateWidth(rect.width, window.devicePixelRatio || 1);
++      setBucket((prev) => (prev === next ? prev : next));
++    };
++    measure();
++    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
++    observer?.observe(img);
++    window.addEventListener("resize", measure);
++    return () => {
++      observer?.disconnect();
++      window.removeEventListener("resize", measure);
++    };
++  }, [specimen.id]);
++
++  return (
++    <figure className="plate">
++      <div className="plate-frame">
++        <img
++          ref={imgRef}
++          src={imageUrl(specimen.id, bucket)}
++          data-width={bucket}
++          width={bucket}
++          height={Math.round((bucket * 3) / 4)}
++          alt={`标本图版 ${specimen.accessionNo}`}
++          draggable={false}
++        />
++      </div>
++      <figcaption className="plate-caption">
++        <span>{specimen.accessionNo} · {specimen.family}</span>
++        <span className="plate-dims">{bucket} 宽 · 容器宽×DPR 选档</span>
++      </figcaption>
++    </figure>
++  );
++}
++
++function ConflictDialog({
++  conflict,
++  busy,
++  onMerge,
++  onDiscard,
++}: {
++  conflict: DraftConflict;
++  busy: boolean;
++  onMerge: (merged: SpecimenFields) => void;
++  onDiscard: () => void;
++}) {
++  const latestFields = fieldsOf(conflict.latest);
++  const [choices, setChoices] = useState<Record<string, MergeChoice>>(() => defaultChoices(conflict.conflictFields));
++  useEffect(() => {
++    setChoices(defaultChoices(conflict.conflictFields));
++  }, [conflict.conflictFields, conflict.etag, conflict.specimenId]);
++  const merged = mergeConflictFields(conflict.local, latestFields, conflict.conflictFields, choices);
++
++  return (
++    <div className="dialog-backdrop">
++      <div className="conflict-dialog" role="alertdialog" aria-modal="true" aria-label="草稿冲突" aria-describedby="conflict-desc">
++        <h2 className="dialog-title">草稿冲突</h2>
++        <p id="conflict-desc" className="dialog-desc">
++          服务器当前版本为 v{conflict.latest.version}，你的草稿基于更早的版本。请逐字段选择保留你的值或采用最新值，再合并暂存；未列入冲突的本地修改会保留。
++        </p>
++        <div className="conflict-rows">
++          {conflict.conflictFields.map((field) => {
++            const choice = choices[field] ?? "mine";
++            return (
++              <div className="conflict-row" key={field} data-field={field}>
++                <div className="conflict-row-head">
++                  <span className="conflict-field">{FIELD_LABELS[field]}</span>
++                  <span className="conflict-choice">{choice === "latest" ? "采用最新值" : "保留我的"}</span>
++                </div>
++                <div className="conflict-values">
++                  <div className="conflict-value">
++                    <span className="value-kind">我的</span>
++                    <span className="value-text">{conflict.local[field]}</span>
++                  </div>
++                  <div className="conflict-value">
++                    <span className="value-kind">最新</span>
++                    <span className="value-text">{latestFields[field]}</span>
++                  </div>
++                </div>
++                <div className="conflict-actions">
++                  <button
++                    type="button"
++                    className={choice === "mine" ? "seg is-active" : "seg"}
++                    aria-pressed={choice === "mine"}
++                    aria-label={`保留我的${FIELD_LABELS[field]}`}
++                    onClick={() => setChoices((prev) => ({ ...prev, [field]: "mine" }))}
++                  >
++                    保留我的
++                  </button>
++                  <button
++                    type="button"
++                    className={choice === "latest" ? "seg is-active" : "seg"}
++                    aria-pressed={choice === "latest"}
++                    aria-label={`采用最新值${FIELD_LABELS[field]}`}
++                    onClick={() => setChoices((prev) => ({ ...prev, [field]: "latest" }))}
++                  >
++                    采用最新值
++                  </button>
++                </div>
++              </div>
++            );
++          })}
++          {conflict.conflictFields.length === 0 && (
++            <p className="muted">服务器版本已变化，但没有字段值与本地的差异；可直接用最新版本覆盖或放弃本地修改。</p>
++          )}
++        </div>
++        <div className="dialog-actions">
++          <button type="button" className="ghost" onClick={onDiscard} disabled={busy}>放弃我的修改</button>
++          <button type="button" className="primary" onClick={() => onMerge(merged)} disabled={busy}>合并并暂存</button>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/a/qingli_herbarium/web/src/api.ts b/b/qingli_herbarium/web/src/api.ts
+index 9f7b4f1..3307d06 100644
+--- a/a/qingli_herbarium/web/src/api.ts
++++ b/b/qingli_herbarium/web/src/api.ts
+@@ -1,8 +1,10 @@
+ import type {
+   ApproveReceipt,
++  DraftConflict,
+   Filters,
+   ListResponse,
+   Role,
++  ServerContext,
+   Specimen,
+   SpecimenFields,
+ } from "./types";
+@@ -52,12 +54,33 @@ async function parseError(res: Response): Promise<ApiError> {
+   return new ApiError(res.status, code, message, payload);
+ }
+ 
+-export async function listSpecimens(key: string, filters: Filters, page: number): Promise<ListResponse> {
++function parseConflict(specimenId: number, local: SpecimenFields, error: ApiError): DraftConflict {
++  const latest = error.payload.latest as Specimen | undefined;
++  if (!latest) {
++    throw error;
++  }
++  return {
++    specimenId,
++    local,
++    latest,
++    conflictFields: (error.payload.conflictFields as DraftConflict["conflictFields"]) ?? [],
++    etag: typeof error.payload.etag === "string" ? error.payload.etag : "",
++    currentVersion: typeof error.payload.currentVersion === "number" ? error.payload.currentVersion : latest.version,
++  };
++}
++
++export async function listSpecimens(
++  key: string,
++  filters: Filters,
++  cursor: string | null,
++  limit = 24,
++): Promise<ListResponse> {
+   const params = new URLSearchParams();
+   if (filters.status) params.set("status", filters.status);
+   if (filters.family) params.set("family", filters.family);
+   if (filters.collector) params.set("collector", filters.collector);
+-  params.set("page", String(page));
++  params.set("limit", String(limit));
++  if (cursor) params.set("cursor", cursor);
+   const res = await raw(`/api/v1/specimens?${params.toString()}`, {
+     method: "GET",
+     headers: authHeaders(key),
+@@ -66,30 +89,65 @@ export async function listSpecimens(key: string, filters: Filters, page: number)
+   return (await res.json()) as ListResponse;
+ }
+ 
+-export async function getSpecimen(key: string, id: number): Promise<Specimen> {
+-  const res = await raw(`/api/v1/specimens/${id}`, { method: "GET", headers: authHeaders(key) });
++export async function getSpecimen(key: string, id: number): Promise<{ specimen: Specimen; etag: string }> {
++  const res = await raw(`/api/v1/specimens/${id}`, {
++    method: "GET",
++    headers: authHeaders(key),
++  });
+   if (!res.ok) throw await parseError(res);
+-  return (await res.json()) as Specimen;
++  return { specimen: (await res.json()) as Specimen, etag: res.headers.get("ETag") ?? "" };
+ }
+ 
+-export async function saveDraft(key: string, id: number, fields: SpecimenFields): Promise<Specimen> {
++export async function saveDraft(
++  key: string,
++  id: number,
++  fields: SpecimenFields,
++  ifMatch: string,
++): Promise<{ specimen: Specimen; etag: string }> {
+   const res = await raw(`/api/v1/specimens/${id}/draft`, {
+     method: "PUT",
+-    headers: authHeaders(key, { "Content-Type": "application/json" }),
++    headers: authHeaders(key, { "Content-Type": "application/json", "If-Match": ifMatch }),
+     body: JSON.stringify(fields),
+   });
+   if (!res.ok) throw await parseError(res);
+-  return (await res.json()) as Specimen;
++  return { specimen: (await res.json()) as Specimen, etag: res.headers.get("ETag") ?? "" };
+ }
+ 
+-export async function approveSpecimen(key: string, id: number): Promise<ApproveReceipt> {
++export async function approveSpecimen(
++  key: string,
++  id: number,
++  commandId: string,
++): Promise<{ receipt: ApproveReceipt; etag: string }> {
+   const res = await raw(`/api/v1/specimens/${id}/approve`, {
+     method: "POST",
+     headers: authHeaders(key, { "Content-Type": "application/json" }),
+-    body: JSON.stringify({}),
++    body: JSON.stringify({ commandId }),
++  });
++  if (!res.ok) throw await parseError(res);
++  return { receipt: (await res.json()) as ApproveReceipt, etag: res.headers.get("ETag") ?? "" };
++}
++
++export async function getContext(key: string): Promise<ServerContext> {
++  const res = await raw("/api/v1/me/context", { method: "GET", headers: authHeaders(key) });
++  if (!res.ok) throw await parseError(res);
++  return (await res.json()) as ServerContext;
++}
++
++export async function putContext(key: string, context: ServerContext): Promise<ServerContext> {
++  const res = await raw("/api/v1/me/context", {
++    method: "PUT",
++    headers: authHeaders(key, { "Content-Type": "application/json" }),
++    body: JSON.stringify({
++      lastSpecimenId: context.lastSpecimenId,
++      filters: {
++        status: context.filters.status || null,
++        family: context.filters.family || null,
++        collector: context.filters.collector || null,
++      },
++    }),
+   });
+   if (!res.ok) throw await parseError(res);
+-  return (await res.json()) as ApproveReceipt;
++  return (await res.json()) as ServerContext;
+ }
+ 
+ export async function getMe(key: string): Promise<{ id: number; name: string; role: Role }> {
+@@ -98,6 +156,10 @@ export async function getMe(key: string): Promise<{ id: number; name: string; ro
+   return (await res.json()) as { id: number; name: string; role: Role };
+ }
+ 
+-export function imageUrl(id: number): string {
+-  return `/api/v1/specimens/${id}/image`;
++export function imageUrl(id: number, width: number): string {
++  return `/api/v1/specimens/${id}/image?w=${width}`;
++}
++
++export function draftConflictFrom(error: ApiError, specimenId: number, local: SpecimenFields): DraftConflict {
++  return parseConflict(specimenId, local, error);
+ }
+diff --git a/a/qingli_herbarium/web/src/lib/format.test.ts b/a/qingli_herbarium/web/src/lib/format.test.ts
+deleted file mode 100644
+index 6421e25..0000000
+--- a/a/qingli_herbarium/web/src/lib/format.test.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import { describe, expect, it } from "vitest";
+-import { pageCount, pageRangeLabel } from "./format";
+-
+-describe("页码分页", () => {
+-  it("computes page count with a floor of one", () => {
+-    expect(pageCount(480, 24)).toBe(20);
+-    expect(pageCount(61, 24)).toBe(3);
+-    expect(pageCount(0, 24)).toBe(1);
+-    expect(pageCount(24, 24)).toBe(1);
+-    expect(pageCount(25, 24)).toBe(2);
+-  });
+-
+-  it("renders the range label", () => {
+-    expect(pageRangeLabel(0, 480, 24)).toBe("第 1 / 20 页 · 共 480 条");
+-    expect(pageRangeLabel(19, 480, 24)).toBe("第 20 / 20 页 · 共 480 条");
+-  });
+-});
+diff --git a/a/qingli_herbarium/web/src/lib/format.ts b/a/qingli_herbarium/web/src/lib/format.ts
+deleted file mode 100644
+index 10e3349..0000000
+--- a/a/qingli_herbarium/web/src/lib/format.ts
++++ /dev/null
+@@ -1,8 +0,0 @@
+-export function pageCount(total: number, pageSize: number): number {
+-  if (pageSize <= 0) return 1;
+-  return Math.max(1, Math.ceil(total / pageSize));
+-}
+-
+-export function pageRangeLabel(page: number, total: number, pageSize: number): string {
+-  return `第 ${page + 1} / ${pageCount(total, pageSize)} 页 · 共 ${total} 条`;
+-}
+diff --git a/b/qingli_herbarium/web/src/lib/merge.test.ts b/b/qingli_herbarium/web/src/lib/merge.test.ts
+new file mode 100644
+index 0000000..f51e68f
+--- /dev/null
++++ b/b/qingli_herbarium/web/src/lib/merge.test.ts
+@@ -0,0 +1,37 @@
++import { describe, expect, it } from "vitest";
++import { defaultChoices, mergeConflictFields } from "./merge";
++import type { SpecimenFields } from "../types";
++
++const local: SpecimenFields = {
++  family: "壳斗科",
++  genus: "Qinglia",
++  species: "本地改的种加词",
++  collector: "本地采集人",
++  locality: "本地采集地",
++};
++
++const latest: SpecimenFields = {
++  family: "壳斗科",
++  genus: "Qinglia",
++  species: "服务器种加词",
++  collector: "服务器采集人",
++  locality: "服务器采集地",
++};
++
++describe("mergeConflictFields", () => {
++  it("keeps local values by default", () => {
++    const choices = defaultChoices(["species", "collector"]);
++    expect(mergeConflictFields(local, latest, ["species", "collector"], choices)).toEqual(local);
++  });
++
++  it("adopts latest only for chosen fields and keeps non-conflicting local edits", () => {
++    const merged = mergeConflictFields(local, latest, ["species", "collector"], { species: "latest", collector: "mine" });
++    expect(merged.species).toBe("服务器种加词");
++    expect(merged.collector).toBe("本地采集人");
++    expect(merged.locality).toBe("本地采集地");
++  });
++
++  it("handles empty conflict list", () => {
++    expect(mergeConflictFields(local, latest, [], {})).toEqual(local);
++  });
++});
+diff --git a/b/qingli_herbarium/web/src/lib/merge.ts b/b/qingli_herbarium/web/src/lib/merge.ts
+new file mode 100644
+index 0000000..a4f2423
+--- /dev/null
++++ b/b/qingli_herbarium/web/src/lib/merge.ts
+@@ -0,0 +1,27 @@
++import type { EditableField, SpecimenFields } from "../types";
++
++export type MergeChoice = "mine" | "latest";
++
++/**
++ * 逐字段合并：冲突字段按选择保留本地值或采用最新值；非冲突字段保留本地输入。
++ */
++export function mergeConflictFields(
++  local: SpecimenFields,
++  latest: SpecimenFields,
++  conflictFields: EditableField[],
++  choices: Partial<Record<EditableField, MergeChoice>>,
++): SpecimenFields {
++  const merged: SpecimenFields = { ...local };
++  for (const field of conflictFields) {
++    if ((choices[field] ?? "mine") === "latest") {
++      merged[field] = latest[field];
++    }
++  }
++  return merged;
++}
++
++export function defaultChoices(conflictFields: EditableField[]): Record<EditableField, MergeChoice> {
++  const result = {} as Record<EditableField, MergeChoice>;
++  for (const field of conflictFields) result[field] = "mine";
++  return result;
++}
+diff --git a/b/qingli_herbarium/web/src/lib/outbox.test.ts b/b/qingli_herbarium/web/src/lib/outbox.test.ts
+new file mode 100644
+index 0000000..33e389a
+--- /dev/null
++++ b/b/qingli_herbarium/web/src/lib/outbox.test.ts
+@@ -0,0 +1,76 @@
++import { beforeEach, describe, expect, it } from "vitest";
++import { OUTBOX_KEY, enqueueEntry, readOutbox, removeEntriesFor, removeEntry, type OutboxEntry } from "./outbox";
++
++function memoryStorage(): Storage {
++  const data = new Map<string, string>();
++  return {
++    get length() {
++      return data.size;
++    },
++    clear: () => data.clear(),
++    getItem: (key: string) => (data.has(key) ? data.get(key)! : null),
++    key: (index: number) => Array.from(data.keys())[index] ?? null,
++    removeItem: (key: string) => void data.delete(key),
++    setItem: (key: string, value: string) => void data.set(key, value),
++  };
++}
++
++const fields = { family: "壳斗科", genus: "Qinglia", species: "nebulosa", collector: "沈知遥", locality: "青栎岭" };
++const draft = (id: string, ifMatch: string): OutboxEntry => ({
++  id,
++  kind: "draft",
++  specimenId: 7,
++  fields,
++  ifMatch,
++  createdAt: 1,
++});
++const approve = (id: string, commandId: string): OutboxEntry => ({
++  id,
++  kind: "approve",
++  specimenId: 7,
++  commandId,
++  createdAt: 2,
++});
++
++describe("outbox", () => {
++  beforeEach(() => {
++    (globalThis as { localStorage?: Storage }).localStorage = memoryStorage();
++  });
++
++  it("keeps only the latest queued draft per specimen", () => {
++    enqueueEntry(draft("d1", '"a"'));
++    const list = enqueueEntry(draft("d2", '"b"'));
++    expect(list.map((entry) => entry.id)).toEqual(["d2"]);
++    expect(readOutbox()).toHaveLength(1);
++  });
++
++  it("orders draft before approve and drops stale approve when a new draft arrives", () => {
++    let list = enqueueEntry(draft("d1", '"a"'));
++    list = enqueueEntry(approve("a1", "cmd-1"));
++    expect(list.map((entry) => entry.kind)).toEqual(["draft", "approve"]);
++    list = enqueueEntry(approve("a2", "cmd-2"));
++    expect(list.map((entry) => entry.id)).toEqual(["d1", "a2"]);
++    list = enqueueEntry(draft("d3", '"c"'));
++    expect(list.map((entry) => entry.id)).toEqual(["d3"]);
++  });
++
++  it("drops a queued approve when a fresh draft arrives first", () => {
++    enqueueEntry(approve("a1", "cmd-1"));
++    const list = enqueueEntry(draft("d1", '"a"'));
++    expect(list.map((entry) => entry.kind)).toEqual(["draft"]);
++  });
++
++  it("removes entries by id or specimen", () => {
++    enqueueEntry(draft("d1", '"a"'));
++    enqueueEntry(approve("a1", "cmd-1"));
++    expect(removeEntry("d1").map((entry) => entry.id)).toEqual(["a1"]);
++    expect(removeEntriesFor(7, "approve")).toEqual([]);
++    expect(readOutbox()).toEqual([]);
++    expect(globalThis.localStorage.getItem(OUTBOX_KEY)).toBe("[]");
++  });
++
++  it("reads empty list on corrupt storage", () => {
++    globalThis.localStorage.setItem(OUTBOX_KEY, "{not-json");
++    expect(readOutbox()).toEqual([]);
++  });
++});
+diff --git a/b/qingli_herbarium/web/src/lib/outbox.ts b/b/qingli_herbarium/web/src/lib/outbox.ts
+new file mode 100644
+index 0000000..4eeaa54
+--- /dev/null
++++ b/b/qingli_herbarium/web/src/lib/outbox.ts
+@@ -0,0 +1,95 @@
++import type { SpecimenFields } from "../types";
++
++export const OUTBOX_KEY = "qingli.outbox.v1";
++
++export interface DraftEntry {
++  id: string;
++  kind: "draft";
++  specimenId: number;
++  fields: SpecimenFields;
++  ifMatch: string;
++  createdAt: number;
++}
++
++export interface ApproveEntry {
++  id: string;
++  kind: "approve";
++  specimenId: number;
++  commandId: string;
++  createdAt: number;
++}
++
++export type OutboxEntry = DraftEntry | ApproveEntry;
++
++function storage(): Storage | null {
++  try {
++    return typeof localStorage === "undefined" ? null : localStorage;
++  } catch {
++    return null;
++  }
++}
++
++export function readOutbox(): OutboxEntry[] {
++  const store = storage();
++  if (!store) return [];
++  try {
++    const raw = store.getItem(OUTBOX_KEY);
++    if (!raw) return [];
++    const parsed = JSON.parse(raw) as unknown;
++    if (!Array.isArray(parsed)) return [];
++    return parsed.filter(
++      (item): item is OutboxEntry =>
++        !!item &&
++        typeof item === "object" &&
++        typeof (item as OutboxEntry).id === "string" &&
++        ((item as OutboxEntry).kind === "draft" || (item as OutboxEntry).kind === "approve") &&
++        typeof (item as OutboxEntry).specimenId === "number",
++    );
++  } catch {
++    return [];
++  }
++}
++
++export function writeOutbox(entries: OutboxEntry[]): void {
++  storage()?.setItem(OUTBOX_KEY, JSON.stringify(entries));
++}
++
++/**
++ * 入队规则：
++ * - 同一标本的草稿只保留最新一份（旧的 ifMatch 已无意义），并放到该标本队尾；
++ * - 同一标本正在排队的审批会在新草稿入队时被丢弃（内容已变，审批必须针对新内容重新触发）；
++ * - 审批追加在队尾，保证重放顺序为“先暂存、后送审”。
++ */
++export function enqueueEntry(entry: OutboxEntry): OutboxEntry[] {
++  let list = readOutbox().filter((item) => !(item.kind === entry.kind && item.specimenId === entry.specimenId));
++  if (entry.kind === "draft") {
++    list = list.filter((item) => !(item.kind === "approve" && item.specimenId === entry.specimenId));
++  }
++  list.push(entry);
++  writeOutbox(list);
++  return list;
++}
++
++export function removeEntry(id: string): OutboxEntry[] {
++  const list = readOutbox().filter((item) => item.id !== id);
++  writeOutbox(list);
++  return list;
++}
++
++export function removeEntriesFor(specimenId: number, kind?: OutboxEntry["kind"]): OutboxEntry[] {
++  const list = readOutbox().filter(
++    (item) => !(item.specimenId === specimenId && (!kind || item.kind === kind)),
++  );
++  writeOutbox(list);
++  return list;
++}
++
++export function newEntryId(): string {
++  const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random());
++  return `ob-${random}`;
++}
++
++export function newCommandId(): string {
++  const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random());
++  return `cmd-${random}`;
++}
+diff --git a/b/qingli_herbarium/web/src/lib/responsive.test.ts b/b/qingli_herbarium/web/src/lib/responsive.test.ts
+new file mode 100644
+index 0000000..daadcd7
+--- /dev/null
++++ b/b/qingli_herbarium/web/src/lib/responsive.test.ts
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from "vitest";
++import { pickPlateWidth } from "./responsive";
++
++describe("pickPlateWidth", () => {
++  it("picks the smallest bucket that covers container width x dpr", () => {
++    expect(pickPlateWidth(288, 1)).toBe(320);
++    expect(pickPlateWidth(320, 1)).toBe(320);
++    expect(pickPlateWidth(160, 2)).toBe(320);
++    expect(pickPlateWidth(358, 1)).toBe(640);
++    expect(pickPlateWidth(321, 1)).toBe(640);
++    expect(pickPlateWidth(640, 1)).toBe(640);
++    expect(pickPlateWidth(358, 2)).toBe(1280);
++    expect(pickPlateWidth(641, 1)).toBe(1280);
++    expect(pickPlateWidth(900, 2)).toBe(1280);
++    expect(pickPlateWidth(0, 3)).toBe(320);
++  });
++
++  it("caps at 1280 and tolerates invalid dpr", () => {
++    expect(pickPlateWidth(1200, 1)).toBe(1280);
++    expect(pickPlateWidth(2400, 1)).toBe(1280);
++    expect(pickPlateWidth(200, 0)).toBe(320);
++  });
++});
+diff --git a/b/qingli_herbarium/web/src/lib/responsive.ts b/b/qingli_herbarium/web/src/lib/responsive.ts
+new file mode 100644
+index 0000000..041c1eb
+--- /dev/null
++++ b/b/qingli_herbarium/web/src/lib/responsive.ts
+@@ -0,0 +1,14 @@
++export const PLATE_WIDTHS = [320, 640, 1280] as const;
++export type PlateWidth = (typeof PLATE_WIDTHS)[number];
++
++/**
++ * 图版宽度选择：按“容器渲染宽度 × 设备像素比”向上取整，选 320 / 640 / 1280 中最小够用的一档。
++ * 超过 1280 时封顶 1280（图版为合成插画，不追求更高像素）。
++ */
++export function pickPlateWidth(renderedCssWidth: number, dpr: number): PlateWidth {
++  const ratio = dpr > 0 ? dpr : 1;
++  const need = Math.ceil(Math.max(0, renderedCssWidth) * ratio);
++  if (need <= 320) return 320;
++  if (need <= 640) return 640;
++  return 1280;
++}
+diff --git a/a/qingli_herbarium/web/src/styles.css b/b/qingli_herbarium/web/src/styles.css
+index c506186..e2ccc33 100644
+--- a/a/qingli_herbarium/web/src/styles.css
++++ b/b/qingli_herbarium/web/src/styles.css
+@@ -8,9 +8,11 @@
+   --line-strong: #c3baa4;
+   --green: #3f5b3c;
+   --green-deep: #2c4229;
++  --moss: #6c7a45;
+   --amber: #a86a25;
+   --amber-deep: #8a5418;
+   --rust: #9c4a28;
++  --cream: #f7f2e6;
+   --radius: 14px;
+   --shadow: 0 1px 2px rgba(31, 42, 34, 0.06), 0 8px 24px rgba(31, 42, 34, 0.06);
+   color-scheme: light;
+@@ -26,13 +28,20 @@ body {
+   padding: 0;
+   background: var(--bg);
+   color: var(--ink);
+-  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+-  font-size: 14px;
++  font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
++  font-size: 15px;
+   line-height: 1.5;
++  -webkit-text-size-adjust: 100%;
++}
++
++body {
++  min-width: 320px;
++  overflow-x: hidden;
+ }
+ 
+ h1,
+ h2,
++h3,
+ p {
+   margin: 0;
+ }
+@@ -50,15 +59,29 @@ button {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+-  min-height: 28px;
+-  padding: 4px 10px;
++  gap: 6px;
++  min-height: 44px;
++  min-width: 44px;
++  padding: 0 16px;
+   border: 1px solid var(--line-strong);
+-  border-radius: 6px;
++  border-radius: 10px;
+   background: var(--paper);
++  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
++  touch-action: manipulation;
+ }
+ 
+ button:hover:not(:disabled) {
+   background: var(--paper-soft);
++  border-color: var(--green);
++}
++
++button:focus-visible,
++input:focus-visible,
++select:focus-visible,
++textarea:focus-visible,
++[role="option"]:focus-visible {
++  outline: 3px solid rgba(63, 91, 60, 0.35);
++  outline-offset: 2px;
+ }
+ 
+ button:disabled {
+@@ -70,12 +93,24 @@ button.primary {
+   background: var(--green);
+   border-color: var(--green);
+   color: #fbf8ef;
++  font-weight: 600;
++}
++
++button.primary:hover:not(:disabled) {
++  background: var(--green-deep);
++  border-color: var(--green-deep);
+ }
+ 
+ button.accent {
+   background: var(--amber);
+   border-color: var(--amber);
+   color: #fffaf0;
++  font-weight: 600;
++}
++
++button.accent:hover:not(:disabled) {
++  background: var(--amber-deep);
++  border-color: var(--amber-deep);
+ }
+ 
+ button.ghost {
+@@ -87,27 +122,32 @@ input,
+ select,
+ textarea {
+   width: 100%;
+-  min-height: 32px;
+-  padding: 4px 8px;
++  min-height: 44px;
++  padding: 10px 12px;
+   border: 1px solid var(--line-strong);
+-  border-radius: 6px;
++  border-radius: 10px;
+   background: #fff;
++  color: var(--ink);
+ }
+ 
+ textarea {
+-  min-height: 72px;
++  min-height: 96px;
+   resize: vertical;
++  line-height: 1.6;
+ }
+ 
+ input[readonly],
+-textarea[readonly] {
++textarea[readonly],
++select:disabled {
+   background: var(--paper-soft);
++  color: #3d473c;
+ }
+ 
+ .eyebrow {
+   font-size: 11px;
+   letter-spacing: 0.2em;
+   color: var(--muted);
++  text-transform: uppercase;
+ }
+ 
+ .muted {
+@@ -115,111 +155,152 @@ textarea[readonly] {
+   font-size: 13px;
+ }
+ 
++/* ---------- 登录 ---------- */
+ .login-screen {
+   min-height: 100vh;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   padding: 24px;
++  background:
++    radial-gradient(circle at 18% 12%, rgba(108, 122, 69, 0.18), transparent 42%),
++    radial-gradient(circle at 82% 88%, rgba(168, 106, 37, 0.14), transparent 46%),
++    var(--bg);
+ }
+ 
+ .login-card {
+-  width: 420px;
++  width: 100%;
++  max-width: 440px;
+   background: var(--paper);
+   border: 1px solid var(--line);
+-  border-radius: 16px;
++  border-radius: 20px;
+   box-shadow: var(--shadow);
+-  padding: 28px;
++  padding: 32px 28px;
+   display: flex;
+   flex-direction: column;
+-  gap: 12px;
++  gap: 14px;
+ }
+ 
+ .login-title {
+-  font-family: Georgia, "Songti SC", "STSong", serif;
+-  font-size: 32px;
++  font-family: Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
++  font-size: 34px;
++  font-weight: 600;
++  letter-spacing: 0.08em;
+   color: var(--green-deep);
+ }
+ 
+ .login-note {
+   color: var(--muted);
+-  font-size: 13px;
++  font-size: 14px;
++  line-height: 1.7;
++  margin-bottom: 6px;
+ }
+ 
+ .login-button {
+-  min-height: 36px;
++  width: 100%;
++  min-height: 54px;
++  font-size: 16px;
+ }
+ 
+ .login-foot {
++  margin-top: 6px;
+   font-size: 12px;
++  letter-spacing: 0.08em;
+   color: var(--muted);
+   text-align: center;
+ }
+ 
++/* ---------- 顶栏 ---------- */
+ .app-shell {
+-  min-width: 1280px;
+   min-height: 100vh;
+   display: flex;
+   flex-direction: column;
+ }
+ 
+ .topbar {
++  position: sticky;
++  top: 0;
++  z-index: 20;
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+-  padding: 10px 20px;
+-  background: #f7f2e6;
++  padding: 10px 24px;
++  background: rgba(247, 242, 230, 0.94);
++  backdrop-filter: blur(8px);
+   border-bottom: 1px solid var(--line);
+ }
+ 
+ .brand {
+   display: flex;
+   align-items: center;
+-  gap: 10px;
++  gap: 12px;
++  min-width: 0;
+ }
+ 
+ .brand-mark {
+-  width: 36px;
+-  height: 36px;
+-  border-radius: 10px;
++  flex: 0 0 44px;
++  width: 44px;
++  height: 44px;
++  border-radius: 12px;
+   background: var(--green);
+   color: #f7f2e6;
+   display: grid;
+   place-items: center;
+   font-family: Georgia, "Songti SC", serif;
+-  font-size: 18px;
++  font-size: 22px;
+ }
+ 
+ .brand-kicker {
+   font-size: 11px;
+-  letter-spacing: 0.14em;
++  letter-spacing: 0.16em;
+   color: var(--muted);
++  white-space: nowrap;
+ }
+ 
+ .brand-title {
+   font-family: Georgia, "Songti SC", "STSong", serif;
+-  font-size: 18px;
++  font-size: 19px;
++  font-weight: 600;
++  letter-spacing: 0.08em;
+   color: var(--green-deep);
++  white-space: nowrap;
+ }
+ 
+ .topbar-right {
+   display: flex;
+   align-items: center;
+-  gap: 10px;
++  justify-content: flex-end;
++  flex-wrap: wrap;
++  gap: 8px;
++  min-width: 0;
+ }
+ 
+ .identity-chip {
+-  font-size: 12px;
++  font-size: 13px;
+   color: var(--muted);
++  white-space: nowrap;
++}
++
++.outbox-badge {
++  min-height: 44px;
++  border-color: var(--amber);
++  background: #fff2de;
++  color: var(--amber-deep);
++  font-size: 13px;
++  font-weight: 600;
+ }
+ 
++/* ---------- 工作区：≥1280 三栏 ---------- */
+ .workspace {
+   flex: 1;
++  width: 100%;
++  max-width: 1720px;
++  margin: 0 auto;
++  padding: 16px 24px 28px;
+   display: grid;
+-  gap: 14px;
+-  padding: 14px 20px 20px;
+-  grid-template-columns: 300px minmax(0, 1fr) 360px;
++  gap: 16px;
++  grid-template-columns: 320px minmax(0, 1fr) 400px;
+   grid-template-areas: "list detail plate";
+   align-items: start;
+ }
+@@ -230,11 +311,14 @@ textarea[readonly] {
+   border: 1px solid var(--line);
+   border-radius: var(--radius);
+   box-shadow: var(--shadow);
+-  padding: 14px;
++  padding: 16px;
+ }
+ 
+ .pane-list {
+   grid-area: list;
++  position: sticky;
++  top: 78px;
++  max-height: calc(100vh - 102px);
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+@@ -247,6 +331,8 @@ textarea[readonly] {
+ 
+ .pane-plate {
+   grid-area: plate;
++  position: sticky;
++  top: 78px;
+ }
+ 
+ .pane-head {
+@@ -258,13 +344,15 @@ textarea[readonly] {
+ 
+ .pane-title {
+   font-family: Georgia, "Songti SC", "STSong", serif;
+-  font-size: 18px;
++  font-size: 20px;
+   font-weight: 600;
++  letter-spacing: 0.04em;
+ }
+ 
+ .pane-count {
+   font-size: 12px;
+   color: var(--muted);
++  white-space: nowrap;
+ }
+ 
+ .filters {
+@@ -283,18 +371,25 @@ textarea[readonly] {
+ 
+ .filter-clear {
+   align-self: flex-start;
++  min-height: 44px;
+ }
+ 
+ .list-error {
+   color: var(--rust);
+-  font-size: 12px;
++  font-size: 13px;
++  background: #fbeee8;
++  border: 1px solid #eccbb9;
++  border-radius: 10px;
++  padding: 8px 10px;
+ }
+ 
+ .empty {
+   color: var(--muted);
+-  font-size: 12px;
++  font-size: 13px;
+   text-align: center;
+-  padding: 20px 8px;
++  padding: 28px 8px;
++  border: 1px dashed var(--line-strong);
++  border-radius: 12px;
+ }
+ 
+ .specimen-list {
+@@ -303,9 +398,10 @@ textarea[readonly] {
+   padding: 2px;
+   display: flex;
+   flex-direction: column;
+-  gap: 5px;
+-  max-height: 520px;
++  gap: 6px;
+   overflow-y: auto;
++  flex: 1;
++  min-height: 120px;
+ }
+ 
+ .specimen-list li {
+@@ -314,21 +410,27 @@ textarea[readonly] {
+ 
+ .specimen-row {
+   width: 100%;
+-  min-height: 40px;
++  min-height: 64px;
+   flex-direction: column;
+   align-items: stretch;
+   justify-content: center;
+-  gap: 1px;
+-  padding: 4px 8px;
++  gap: 2px;
++  padding: 8px 12px;
+   text-align: left;
+-  border-radius: 8px;
++  border-radius: 12px;
+   border-color: transparent;
+   background: var(--paper-soft);
+ }
+ 
++.specimen-row:hover:not(:disabled) {
++  border-color: var(--line-strong);
++  background: #f4eedf;
++}
++
+ .specimen-row.is-selected {
+   background: #e7ecd9;
+   border-color: var(--green);
++  box-shadow: inset 3px 0 0 var(--green);
+ }
+ 
+ .row-top {
+@@ -340,17 +442,21 @@ textarea[readonly] {
+ 
+ .row-acc {
+   font-family: Georgia, "Times New Roman", serif;
++  font-size: 15px;
+   font-weight: 700;
++  letter-spacing: 0.02em;
+ }
+ 
+ .row-taxon {
+-  font-size: 11px;
++  font-size: 12px;
+   color: #3c463b;
++  overflow-wrap: anywhere;
+ }
+ 
+ .row-meta {
+-  font-size: 10px;
++  font-size: 11px;
+   color: var(--muted);
++  overflow-wrap: anywhere;
+ }
+ 
+ .status-pill {
+@@ -358,10 +464,12 @@ textarea[readonly] {
+   align-items: center;
+   justify-content: center;
+   flex: 0 0 auto;
+-  padding: 1px 8px;
++  min-height: 24px;
++  padding: 2px 10px;
+   border-radius: 999px;
+-  font-size: 10px;
++  font-size: 11px;
+   font-weight: 600;
++  letter-spacing: 0.04em;
+   border: 1px solid transparent;
+   white-space: nowrap;
+ }
+@@ -384,19 +492,13 @@ textarea[readonly] {
+   border-color: #c5c9da;
+ }
+ 
+-.pager {
+-  display: flex;
+-  align-items: center;
+-  justify-content: space-between;
+-  gap: 8px;
+-}
+-
+-.pager-label {
+-  font-size: 11px;
+-  color: var(--muted);
+-  white-space: nowrap;
++.load-more {
++  width: 100%;
++  min-height: 46px;
++  flex: 0 0 auto;
+ }
+ 
++/* ---------- 详情 ---------- */
+ .detail-head {
+   display: flex;
+   align-items: flex-start;
+@@ -404,29 +506,43 @@ textarea[readonly] {
+   gap: 12px;
+ }
+ 
++.detail-title-wrap {
++  display: flex;
++  align-items: flex-start;
++  gap: 10px;
++  min-width: 0;
++}
++
+ .detail-acc {
+   font-family: Georgia, "Times New Roman", "Songti SC", serif;
+-  font-size: 24px;
++  font-size: 26px;
+   font-weight: 600;
++  letter-spacing: 0.02em;
++  overflow-wrap: anywhere;
++}
++
++.back-button {
++  display: none;
+ }
+ 
+ .detail-sub {
+   margin-top: 4px;
+   color: var(--muted);
+-  font-size: 12px;
++  font-size: 12.5px;
++  overflow-wrap: anywhere;
+ }
+ 
+ .field-grid {
+-  margin-top: 14px;
++  margin-top: 16px;
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+-  gap: 10px;
++  gap: 12px;
+ }
+ 
+ .field {
+   display: flex;
+   flex-direction: column;
+-  gap: 4px;
++  gap: 5px;
+   min-width: 0;
+ }
+ 
+@@ -437,14 +553,15 @@ textarea[readonly] {
+ .field-label {
+   font-size: 12px;
+   color: var(--muted);
++  letter-spacing: 0.04em;
+ }
+ 
+ .readonly-note,
+ .locked-note {
+-  margin-top: 10px;
+-  padding: 6px 10px;
+-  border-radius: 8px;
+-  font-size: 12px;
++  margin-top: 12px;
++  padding: 8px 12px;
++  border-radius: 10px;
++  font-size: 13px;
+ }
+ 
+ .readonly-note {
+@@ -460,36 +577,38 @@ textarea[readonly] {
+ .detail-actions {
+   display: flex;
+   flex-wrap: wrap;
+-  gap: 8px;
+-  margin-top: 14px;
++  gap: 10px;
++  margin-top: 16px;
+ }
+ 
+ .detail-actions button {
+-  flex: 1 1 120px;
++  flex: 1 1 140px;
++  min-height: 48px;
+ }
+ 
+ .detail-empty {
+   display: flex;
+   flex-direction: column;
+   gap: 8px;
+-  padding: 36px 6px;
++  padding: 40px 6px;
+ }
+ 
+ .empty-title {
+-  font-family: Georgia, "Songti SC", serif;
+-  font-size: 18px;
++  font-family: Georgia, "Songti SC", "STSong", serif;
++  font-size: 19px;
+   color: var(--green-deep);
+ }
+ 
++/* ---------- 图版 ---------- */
+ .plate {
+   margin: 0;
+   display: flex;
+   flex-direction: column;
+-  gap: 8px;
++  gap: 10px;
+ }
+ 
+ .plate-frame {
+-  border-radius: 10px;
++  border-radius: 12px;
+   overflow: hidden;
+   background: #e9e3d3;
+   border: 1px solid var(--line);
+@@ -499,6 +618,8 @@ textarea[readonly] {
+   display: block;
+   width: 100%;
+   height: auto;
++  aspect-ratio: 4 / 3;
++  object-fit: cover;
+ }
+ 
+ .plate-caption {
+@@ -510,38 +631,45 @@ textarea[readonly] {
+   color: var(--muted);
+ }
+ 
++.plate-dims {
++  font-size: 11px;
++  letter-spacing: 0.02em;
++}
++
+ .plate-empty {
+   border: 1px dashed var(--line-strong);
+-  border-radius: 10px;
+-  min-height: 160px;
++  border-radius: 12px;
++  min-height: 180px;
+   display: grid;
+   place-items: center;
+   color: var(--muted);
+-  font-size: 12px;
++  font-size: 13px;
+ }
+ 
++/* ---------- 浮层 ---------- */
+ .toast-stack {
+   position: fixed;
+-  top: 64px;
++  top: 74px;
+   left: 50%;
+   transform: translateX(-50%);
+   z-index: 60;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+-  gap: 6px;
+-  width: 480px;
++  gap: 8px;
+   pointer-events: none;
++  width: min(92vw, 520px);
+ }
+ 
+ .toast {
+   width: 100%;
+-  padding: 8px 12px;
+-  border-radius: 8px;
+-  font-size: 12px;
++  padding: 10px 14px;
++  border-radius: 12px;
++  font-size: 13px;
+   box-shadow: var(--shadow);
+   border: 1px solid var(--line);
+   background: var(--paper);
++  color: var(--ink);
+ }
+ 
+ .toast-ok {
+@@ -560,3 +688,389 @@ textarea[readonly] {
+   background: #fbeae1;
+   color: #7c3415;
+ }
++
++.dialog-backdrop {
++  position: fixed;
++  inset: 0;
++  z-index: 50;
++  background: rgba(24, 30, 24, 0.42);
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  padding: 20px;
++}
++
++.conflict-dialog {
++  width: min(96vw, 620px);
++  max-height: min(88vh, 820px);
++  overflow-y: auto;
++  background: var(--paper);
++  border-radius: 18px;
++  border: 1px solid var(--line);
++  box-shadow: 0 24px 64px rgba(20, 26, 20, 0.28);
++  padding: 22px;
++}
++
++.dialog-title {
++  font-family: Georgia, "Songti SC", "STSong", serif;
++  font-size: 22px;
++  font-weight: 600;
++  color: var(--green-deep);
++}
++
++.dialog-desc {
++  margin-top: 6px;
++  color: var(--muted);
++  font-size: 13px;
++  line-height: 1.65;
++}
++
++.conflict-rows {
++  margin-top: 14px;
++  display: flex;
++  flex-direction: column;
++  gap: 10px;
++}
++
++.conflict-row {
++  border: 1px solid var(--line);
++  border-radius: 12px;
++  padding: 12px;
++  background: var(--paper-soft);
++}
++
++.conflict-row-head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  margin-bottom: 8px;
++}
++
++.conflict-field {
++  font-weight: 600;
++  font-size: 14px;
++}
++
++.conflict-choice {
++  font-size: 11px;
++  color: var(--muted);
++  letter-spacing: 0.04em;
++}
++
++.conflict-values {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 8px;
++}
++
++.conflict-value {
++  min-width: 0;
++  background: #fff;
++  border: 1px solid var(--line);
++  border-radius: 10px;
++  padding: 8px 10px;
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++}
++
++.value-kind {
++  font-size: 10px;
++  letter-spacing: 0.12em;
++  color: var(--muted);
++}
++
++.value-text {
++  font-size: 13px;
++  overflow-wrap: anywhere;
++  word-break: break-word;
++  white-space: pre-wrap;
++}
++
++.conflict-actions {
++  display: flex;
++  gap: 8px;
++  margin-top: 10px;
++}
++
++.seg {
++  flex: 1;
++  min-height: 44px;
++  font-size: 13px;
++}
++
++.seg.is-active {
++  border-color: var(--green);
++  background: #e7ecd9;
++  color: var(--green-deep);
++  font-weight: 600;
++}
++
++.dialog-actions {
++  display: flex;
++  flex-wrap: wrap;
++  justify-content: flex-end;
++  gap: 10px;
++  margin-top: 18px;
++}
++
++.dialog-actions button {
++  flex: 1 1 140px;
++  min-height: 48px;
++}
++
++/* ---------- 移动端抽屉（>767 隐藏） ---------- */
++.mobile-drawer {
++  display: none;
++}
++
++/* ---------- 768–1279：两栏 ---------- */
++@media (max-width: 1279px) {
++  .workspace {
++    max-width: 1080px;
++    padding: 14px 20px 24px;
++    gap: 14px;
++    grid-template-columns: 288px minmax(0, 1fr);
++    grid-template-areas:
++      "list detail"
++      "list plate";
++  }
++
++  .pane-plate {
++    position: static;
++  }
++
++  .pane-list {
++    top: 76px;
++  }
++
++  .detail-acc {
++    font-size: 23px;
++  }
++
++  .field-grid {
++    gap: 10px;
++  }
++}
++
++/* ---------- ≤767：单栏 + 底部操作抽屉 ---------- */
++@media (max-width: 767px) {
++  html,
++  body {
++    font-size: 15px;
++  }
++
++  .topbar {
++    padding: 8px 12px;
++    gap: 8px;
++  }
++
++  .brand {
++    gap: 8px;
++  }
++
++  .brand-mark {
++    flex-basis: 40px;
++    width: 40px;
++    height: 40px;
++    font-size: 19px;
++  }
++
++  .brand-kicker {
++    display: none;
++  }
++
++  .brand-title {
++    font-size: 17px;
++    white-space: nowrap;
++  }
++
++  .identity-chip {
++    display: none;
++  }
++
++  .topbar .ghost {
++    padding: 0 12px;
++  }
++
++  .workspace {
++    display: flex;
++    flex-direction: column;
++    gap: 12px;
++    padding: 12px 12px calc(136px + env(safe-area-inset-bottom, 0px));
++    max-width: none;
++  }
++
++  .pane {
++    width: 100%;
++    padding: 14px;
++    border-radius: 12px;
++  }
++
++  .pane-list {
++    position: static;
++    max-height: none;
++    display: block;
++  }
++
++  .specimen-list {
++    max-height: none;
++    overflow: visible;
++    min-height: 0;
++  }
++
++  .pane-head {
++    margin-bottom: 10px;
++  }
++
++  .filters {
++    margin-bottom: 12px;
++  }
++
++  .specimen-list {
++    gap: 8px;
++  }
++
++  .pane-plate {
++    position: static;
++  }
++
++  .workspace:not(.has-selection) .pane-detail,
++  .workspace:not(.has-selection) .pane-plate {
++    display: none;
++  }
++
++  .workspace.has-selection:not(.show-list) .pane-list {
++    display: none;
++  }
++
++  .workspace.show-list .pane-detail,
++  .workspace.show-list .pane-plate {
++    display: none;
++  }
++
++  .back-button {
++    display: inline-flex;
++    min-height: 44px;
++    flex: 0 0 auto;
++    padding: 0 12px;
++  }
++
++  .detail-head {
++    align-items: center;
++  }
++
++  .detail-acc {
++    font-size: 22px;
++  }
++
++  .desktop-actions {
++    display: none;
++  }
++
++  .field-grid {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
++  .field-wide {
++    grid-column: auto;
++  }
++
++  .pane-plate .plate-frame img {
++    max-height: 62vh;
++    object-fit: contain;
++  }
++
++  .mobile-drawer {
++    display: flex;
++    flex-direction: column;
++    gap: 8px;
++    position: fixed;
++    left: 0;
++    right: 0;
++    bottom: 0;
++    z-index: 30;
++    padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
++    background: rgba(250, 246, 236, 0.98);
++    border-top: 1px solid var(--line-strong);
++    box-shadow: 0 -10px 28px rgba(31, 42, 34, 0.16);
++  }
++
++  .drawer-head {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++  }
++
++  .drawer-grip {
++    width: 38px;
++    height: 4px;
++    border-radius: 999px;
++    background: var(--line-strong);
++    flex: 0 0 auto;
++  }
++
++  .drawer-title {
++    font-size: 12px;
++    color: var(--muted);
++    overflow-wrap: anywhere;
++  }
++
++  .drawer-actions {
++    display: flex;
++    gap: 10px;
++  }
++
++  .drawer-actions button {
++    flex: 1 1 0;
++    min-height: 48px;
++    font-size: 15px;
++  }
++
++  .drawer-note {
++    font-size: 11px;
++    color: var(--muted);
++    text-align: center;
++  }
++
++  .conflict-values {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
++  .dialog-backdrop {
++    align-items: flex-end;
++    padding: 0;
++  }
++
++  .conflict-dialog {
++    width: 100%;
++    max-width: 100%;
++    max-height: 92vh;
++    border-radius: 18px 18px 0 0;
++    padding: 18px 14px calc(18px + env(safe-area-inset-bottom, 0px));
++  }
++
++  .toast-stack {
++    top: 62px;
++  }
++}
++
++@media (max-width: 380px) {
++  .brand-title {
++    font-size: 16px;
++    letter-spacing: 0.03em;
++  }
++
++  .topbar .ghost {
++    padding: 0 10px;
++    font-size: 13px;
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  * {
++    transition: none !important;
++    scroll-behavior: auto !important;
++  }
++}
+diff --git a/a/qingli_herbarium/web/src/types.ts b/b/qingli_herbarium/web/src/types.ts
+index c0e909e..91101d9 100644
+--- a/a/qingli_herbarium/web/src/types.ts
++++ b/b/qingli_herbarium/web/src/types.ts
+@@ -64,20 +64,35 @@ export const EMPTY_FILTERS: Filters = { status: "", family: "", collector: "" };
+ 
+ export interface ListResponse {
+   items: Specimen[];
+-  page: number;
+-  pageSize: number;
+-  total: number;
++  nextCursor: string | null;
+ }
+ 
+ export interface ApproveReceipt {
+   specimenId: number;
++  commandId: string;
+   status: SpecimenStatus;
+   version: number;
+   approvedAt: string;
+   approvedBy: string;
++  auditId: number;
+   note?: string | null;
+ }
+ 
++export interface ServerContext {
++  lastSpecimenId: number | null;
++  filters: { status: string | null; family: string | null; collector: string | null };
++  updatedAt?: string | null;
++}
++
++export interface DraftConflict {
++  specimenId: number;
++  local: SpecimenFields;
++  latest: Specimen;
++  conflictFields: EditableField[];
++  etag: string;
++  currentVersion: number;
++}
++
+ export function fieldsOf(specimen: Specimen): SpecimenFields {
+   return {
+     family: specimen.family,
+@@ -87,3 +102,7 @@ export function fieldsOf(specimen: Specimen): SpecimenFields {
+     locality: specimen.locality,
+   };
+ }
++
++export function sameFields(a: SpecimenFields, b: SpecimenFields): boolean {
++  return EDITABLE_FIELDS.every((field) => a[field] === b[field]);
++}

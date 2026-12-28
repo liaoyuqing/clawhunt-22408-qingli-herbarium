@@ -1,0 +1,25 @@
+# stage: ui
+# exit: 0
+
+Running 15 tests using 1 worker
+
+
+[1/15] [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标
+[2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+[3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+[4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+[5/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x
+[6/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x
+[7/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x
+[8/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x
+[9/15] [chromium] › tests\ui\workbench.spec.ts:143:1 › 桌面 J/K 选条，输入框聚焦时不触发快捷键
+[10/15] [chromium] › tests\ui\workbench.spec.ts:171:1 › 状态/科属/采集人筛选、游标加载更多与空态
+[11/15] [chromium] › tests\ui\workbench.spec.ts:217:1 › 五字段暂存、送审通过、刷新恢复与助理只读
+[12/15] [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选
+[13/15] [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并
+[14/15] [chromium] › tests\ui\workbench.spec.ts:386:1 › 断网草稿与送审排队，恢复后自动重放且仅成功一次
+[15/15] [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢
+  15 passed (1.1m)
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+(node:12852) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

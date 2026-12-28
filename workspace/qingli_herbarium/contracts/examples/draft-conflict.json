@@ -1,0 +1,26 @@
+{
+  "code": "DRAFT_CONFLICT",
+  "message": "草稿基于旧版本，未写入；最新值与冲突字段见响应",
+  "latest": {
+    "id": 6,
+    "accessionNo": "QL-0006",
+    "family": "松科",
+    "genus": "Auropinus",
+    "species": "vespera",
+    "collector": "江栖迟（乙设备修订）",
+    "locality": "听澜坪旧防火道旁 · 样方 06 号",
+    "collectionDate": "2024-03-01",
+    "status": "draft",
+    "version": 3,
+    "updatedAt": "2026-12-28T09:10:00.000Z",
+    "updatedBy": "沈知遥",
+    "approvedAt": null,
+    "approvedBy": null
+  },
+  "conflictFields": [
+    "species",
+    "collector"
+  ],
+  "currentVersion": 3,
+  "etag": "\"<当前版本的不透明 ETag>\""
+}

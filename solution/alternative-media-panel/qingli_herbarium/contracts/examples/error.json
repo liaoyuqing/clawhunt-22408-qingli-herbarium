@@ -1,0 +1,4 @@
+{
+  "code": "PRECONDITION_REQUIRED",
+  "message": "缺少 If-Match 请求头；请先读取最新详情与 ETag"
+}

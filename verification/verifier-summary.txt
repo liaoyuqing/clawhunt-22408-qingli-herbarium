@@ -1,0 +1,5 @@
+[verify] app=<app>
+api-contract: EXIT=0
+regression: EXIT=0
+ui: EXIT=0
+overall EXIT=0

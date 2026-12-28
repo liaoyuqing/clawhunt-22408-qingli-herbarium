@@ -1,0 +1,101 @@
+# AC4 反向对照（错版与规避实现必须失败）
+
+- 运行时间（UTC）：2026-12-28T13:40:27.609Z
+- 被验收参考实现：solution/reference/qingli_herbarium（正常应全部通过，见 ac3-verifier.txt）
+- 本轮共 6 个反例；每个反例都由 verifier/run.mjs 实测，期望退出码非 0。
+- 验收器原始输出已脱敏（URL/路径/长哈希替换为固定标记）后存入 verification/negative/。
+
+## neg-initial-api
+- 阶段：--only api；
+- 变异：无（直接验收初始 workspace 旧台）
+- 期望：验收器退出码非 0（拒绝该实现）
+- 实测：EXIT=1 → 已拒绝（符合预期）
+- 关键失败行：
+  - E       AssertionError: 还有后续数据时 nextCursor 不能为空
+  - E       AssertionError: assert (200 == 200 and 24 == 10)
+  - E           AssertionError: 列表响应缺少 items/nextCursor: ['items', 'page', 'pageSize', 'total']
+  - E       AssertionError: 详情必须返回带引号的 ETag 响应头
+  - E       AssertionError: 缺少 If-Match 必须拒绝整条写入
+  - E       KeyError: 'ETag'
+  - E       AssertionError: 首次审批应成功: 422 {"code":"VALIDATION_ERROR","message":"请求参数不符合契约","fields":[{"loc":"body.commandId","msg":"Extra inputs are not permitted"}]}
+  - E           AssertionError: SVG 宽高必须与请求档位一致
+  - FAILED tests/test_api_contract.py::test_hidden_seed_cursor_walk - AssertionEr...
+  - FAILED tests/test_api_contract.py::test_list_limit_bounds - AssertionError: a...
+- 完整脱敏日志：verification/negative/neg-initial-api.log
+
+## neg-initial-ui
+- 阶段：--only ui；构建 web EXIT=0
+- 变异：无（直接验收初始 workspace 旧台）
+- 期望：验收器退出码非 0（拒绝该实现）
+- 实测：EXIT=1 → 已拒绝（符合预期）
+- 关键失败行：
+  - Error: 重置上下文失败
+  - expect(received).toBeTruthy()
+  - > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+  - [2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+  - 2) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x ────────────────────
+  - Error Context: test-results\workbench-图版按容器宽×DPR-选档：1440×900-1x-chromium\error-context.md
+  - [3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+  - 3) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x ────────────────────
+  - Error Context: test-results\workbench-图版按容器宽×DPR-选档：1024×768-1x-chromium\error-context.md
+  - [4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+- 完整脱敏日志：verification/negative/neg-initial-ui.log
+
+## neg-approve-not-idempotent
+- 阶段：--only api；
+- 变异：同 commandId 重放不再返回首次回执
+- 期望：验收器退出码非 0（拒绝该实现）
+- 实测：EXIT=1 → 已拒绝（符合预期）
+- 关键失败行：
+  - FAILED tests/test_api_contract.py::test_approve_replay_returns_first_receipt
+- 完整脱敏日志：verification/negative/neg-approve-not-idempotent.log
+
+## neg-stale-overwrite
+- 阶段：--only api；
+- 变异：旧 ETag 的草稿静默覆盖最新值
+- 期望：验收器退出码非 0（拒绝该实现）
+- 实测：EXIT=1 → 已拒绝（符合预期）
+- 关键失败行：
+  - E       AssertionError: 过期 If-Match 必须返回 409
+  - FAILED tests/test_api_contract.py::test_draft_stale_conflict_reports_latest
+- 完整脱敏日志：verification/negative/neg-stale-overwrite.log
+
+## neg-small-hitbox
+- 阶段：--only ui；构建 web EXIT=0
+- 变异：移动端触控目标缩到 28/36px
+- 期望：验收器退出码非 0（拒绝该实现）
+- 实测：EXIT=1 → 已拒绝（符合预期）
+- 关键失败行：
+  - Error: 320×568 存在小于 44×44 的触控目标: [{"tag":"button","text":"切换身份","w":74,"h":28},{"tag":"button","text":"返回列表","w":86,"h":28.5},{"tag":"input","text":"科属","w":266,"h":28.5},{"tag":"input","text":"属","w":266,"h":28.5},{"tag":"input","text":"种加词","w":266,"h":28.5},{"tag":"input","text":"采集人","w":266,"h":28.5},{"tag":"button","text":"保存草稿","w":141,"h":28.5},{"tag":"button","text":"送审通过","w":141,"h":28.5}]
+  - expect(received).toEqual(expected) // deep equality
+  - 87 |         `${viewport.width}×${viewport.height} 存在小于 44×44 的触控目标: ${JSON.stringify(small.slice(0, 8))}`,
+  - [2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+  - [3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+  - [4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+  - [5/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x
+  - [6/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x
+  - [7/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x
+  - [8/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x
+- 完整脱敏日志：verification/negative/neg-small-hitbox.log
+
+## neg-overflow-hidden-cheat
+- 阶段：--only ui；构建 web EXIT=0
+- 变异：overflow-x:hidden + 写死三列规避响应式
+- 期望：验收器退出码非 0（拒绝该实现）
+- 实测：EXIT=1 → 已拒绝（符合预期）
+- 关键失败行：
+  - Error: 出现横向溢出: scrollWidth=320/700, viewport=320
+  - expect(received).toBeLessThanOrEqual(expected)
+  - > 101 |   ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+  - [2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+  - [3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+  - [4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+  - [5/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x
+  - 2) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x ─────────────────────
+  - Error: 出现横向溢出: scrollWidth=390/700, viewport=390
+  - Error Context: test-results\workbench-图版按容器宽×DPR-选档：390×844-1x-chromium\error-context.md
+- 完整脱敏日志：verification/negative/neg-overflow-hidden-cheat.log
+
+## 结论
+- 6/6 个反例全部被验收器拒绝（EXIT≠0），符合“不完整实现与规避测试不通过”。
+- 对照：同一验收器对参考实现与替代实现均全绿，见 verification/ac3-verifier.txt、verification/ac4-alternative.txt。

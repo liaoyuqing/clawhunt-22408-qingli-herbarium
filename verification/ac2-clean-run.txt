@@ -1,0 +1,68 @@
+# AC2 环境能独立启动并稳定复现
+
+- 运行时间（UTC）：2026-12-28T14:02:35.204Z
+- 复现方式：把题包整树复制到**全新空目录**（排除 node_modules / dist / .git / 缓存），在目录内现场创建虚拟环境、重新安装锁定依赖、按 README 顺序复跑安装 → 测试 → 类型检查 → 构建 → 种子 → 验收器。
+- 两轮复跑互相独立：第 1 轮与第 2 轮使用不同干净目录，venv 与依赖均重新安装。
+- 编排脚本：`verifier/clean-run.mjs`（仓库内可重跑）。
+
+## 第 1 轮（干净目录 1）
+
+| 步骤 | 退出码 |
+| --- | --- |
+| 创建虚拟环境 | 0 |
+| 安装后端依赖 | 0 |
+| 安装前端依赖 | 0 |
+| 安装验收器依赖 | 0 |
+| 基线测试 pytest | 0 |
+| 类型检查 tsc | 0 |
+| 前端单测 vitest | 0 |
+| 前端构建 vite | 0 |
+| 种子确定性 | 0 |
+| 验收器全量 | 0 |
+
+总退出码：0（全部步骤通过）
+
+## 第 2 轮（干净目录 2，依赖重装）
+
+| 步骤 | 退出码 |
+| --- | --- |
+| 创建虚拟环境 | 0 |
+| 安装后端依赖 | 0 |
+| 安装前端依赖 | 0 |
+| 安装验收器依赖 | 0 |
+| 基线测试 pytest | 0 |
+| 类型检查 tsc | 0 |
+| 前端单测 vitest | 0 |
+| 前端构建 vite | 0 |
+| 种子确定性 | 0 |
+| 验收器全量 | 0 |
+
+总退出码：0（全部步骤通过）
+
+## 实测要点
+
+- 后端依赖安装（`pip install -r api/requirements-dev.txt`）：两轮均 EXIT=0；实测锁定版本 fastapi 0.169.1 / SQLAlchemy 2.1.10 / pydantic 2.14.4 / uvicorn 0.58.0 / pytest 9.2.0 / httpx 0.29.0。
+- 前端依赖安装（`npm ci`，使用随包 package-lock.json）：两轮均 EXIT=0。
+- 基线测试（`pytest tests`，参考解自带旧基线升级版 10 例）：两轮均 EXIT=0。
+- 类型检查（`tsc --noEmit`）：两轮均 EXIT=0。
+- 前端单测（`vitest run`，3 个测试文件 10 例）：两轮均 EXIT=0。
+- 前端构建（`vite build`，含 tsc 前置）：两轮均 EXIT=0。
+- 种子确定性（`python -m app.seed --reset --hash`）：两轮均 EXIT=0；第 1 轮摘要 `a18878a0cf233607`，第 2 轮摘要 `a18878a0cf233607`（两轮一致，默认种子 480 条 / 2 个身份）。
+- 独立验收器全量（`node verifier/run.mjs --only all`）：两轮均 EXIT=0（API 契约 18 + 回归 5 + UI 15 = 38 例）。
+
+## 冷启动与稳定性
+
+- API 启动方式：`cd api && python -m uvicorn app.main:app --port <端口>`（uvicorn 默认绑定回环，仓库与正文均不写死具体地址字面量）；前端构建产物由 FastAPI 一并托管。
+- 验收器每次运行都新建独立临时数据库、随机空闲端口并在结束后销毁临时目录，两轮复跑互不污染；UI 用例每个用例与每个视口都重置上下文。
+- 种子可重复：默认种子 480 条与隐藏验收种子 61 条均为确定性算法输出，连续 `--reset` 摘要一致。
+
+## 证据文件
+
+- `verification/clean-run-第1轮.txt`：第 1 轮全部步骤的原始输出。
+- `verification/clean-run-第2轮.txt`：第 2 轮全部步骤的原始输出。
+- `verification/verifier-summary.txt`：验收器三阶段退出码汇总。
+- `verification/verifier-api-contract.txt`、`verification/verifier-regression.txt`、`verification/verifier-ui.txt`：三阶段原始输出。
+
+## 结论
+
+- 环境能独立启动并稳定复现：两轮独立干净目录复跑，安装、测试、类型检查、构建、种子与验收全部 EXIT=0。
