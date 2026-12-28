@@ -1,0 +1,31 @@
+[verify] app=<app> only=api install=false
+[stage] api-contract EXIT=1
+........F.........                                                       [100%]
+================================== FAILURES ===================================
+__________________ test_draft_stale_conflict_reports_latest ___________________
+
+rev = <httpx.Client object at 0x0000018B4C4D5430>
+
+    def test_draft_stale_conflict_reports_latest(rev):
+        first = rev.get("/api/v1/specimens/2")
+        specimen = first.json()
+        etag = first.headers["ETag"]
+        base = fields_of(specimen)
+    
+        device_b = dict(base, collector="验收采集人乙·乙设备")
+        saved = rev.put("/api/v1/specimens/2/draft", json=device_b, headers={"If-Match": etag})
+        assert saved.status_code == 200
+        etag_after_b = saved.headers.get("ETag")
+        assert etag_after_b and etag_after_b != etag, "写入后必须产生新的 ETag"
+    
+        device_a = dict(base, species="stale-device-species")
+        conflict = rev.put("/api/v1/specimens/2/draft", json=device_a, headers={"If-Match": etag})
+>       assert conflict.status_code == 409, "过期 If-Match 必须返回 409"
+E       AssertionError: 过期 If-Match 必须返回 409
+E       assert 200 == 409
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests\test_api_contract.py:154: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_api_contract.py::test_draft_stale_conflict_reports_latest
+[verify] overall EXIT=1

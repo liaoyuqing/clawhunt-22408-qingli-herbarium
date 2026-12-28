@@ -1,0 +1,28 @@
+[verify] app=<app> only=api install=false
+[stage] api-contract EXIT=1
+............F.....                                                       [100%]
+================================== FAILURES ===================================
+__________________ test_approve_replay_returns_first_receipt __________________
+
+rev = <httpx.Client object at 0x0000022C08105400>
+
+    def test_approve_replay_returns_first_receipt(rev):
+        before = rev.get("/api/v1/specimens/5").json()
+        payload = {"commandId": "hidden-approve-5", "note": "验收通过"}
+        first = rev.post("/api/v1/specimens/5/approve", json=payload)
+        assert first.status_code in (200, 201), f"首次审批应成功: {first.status_code} {first.text[:200]}"
+        receipt = first.json()
+        assert receipt.get("status") == "approved" and receipt.get("specimenId") == 5
+        assert receipt.get("commandId") == "hidden-approve-5"
+        assert receipt.get("version") == before["version"] + 1
+        assert receipt.get("approvedAt") and receipt.get("approvedBy")
+    
+        replay = rev.post("/api/v1/specimens/5/approve", json=payload)
+>       assert replay.status_code in (200, 201)
+E       assert 409 in (200, 201)
+E        +  where 409 = <Response [409 Conflict]>.status_code
+
+tests\test_api_contract.py:242: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_api_contract.py::test_approve_replay_returns_first_receipt
+[verify] overall EXIT=1

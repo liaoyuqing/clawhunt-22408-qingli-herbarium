@@ -1,0 +1,342 @@
+[verify] app=<app> only=api install=false
+[stage] api-contract EXIT=1
+..FFFFFFFFFFFFFFF.                                                       [100%]
+================================== FAILURES ===================================
+________________________ test_hidden_seed_cursor_walk _________________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_hidden_seed_cursor_walk(rev):
+        first = rev.get("/api/v1/specimens")
+        assert first.status_code == 200
+        page = first.json()
+        assert len(page["items"]) == 24, "默认每页必须为 24 条"
+>       assert isinstance(page.get("nextCursor"), str) and page["nextCursor"], "还有后续数据时 nextCursor 不能为空"
+E       AssertionError: 还有后续数据时 nextCursor 不能为空
+E       assert (False)
+E        +  where False = isinstance(None, str)
+E        +    where None = <built-in method get of dict object at 0x0000013E8BFEC880>('nextCursor')
+E        +      where <built-in method get of dict object at 0x0000013E8BFEC880> = {'items': [{'id': 1, 'accessionNo': 'HQL-001', 'family': '桦木科', 'genus': 'Chartabula', ...}, {'id': 2, 'accessionNo': ..., 'accessionNo': 'HQL-006', 'family': '松科', 'genus': 'Nebulopinus', ...}, ...], 'page': 0, 'pageSize': 24, 'total': 61}.get
+
+tests\test_api_contract.py:46: AssertionError
+___________________________ test_list_limit_bounds ____________________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_list_limit_bounds(rev):
+        ten = rev.get("/api/v1/specimens", params={"limit": 10})
+>       assert ten.status_code == 200 and len(ten.json()["items"]) == 10
+E       AssertionError: assert (200 == 200 and 24 == 10)
+E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   24 = len([{'id': 1, 'accessionNo': 'HQL-001', 'family': '桦木科', 'genus': 'Chartabula', ...}, {'id': 2, 'accessionNo': 'HQL-002',...科', 'genus': 'Montirosea', ...}, {'id': 6, 'accessionNo': 'HQL-006', 'family': '松科', 'genus': 'Nebulopinus', ...}, ...])
+
+tests\test_api_contract.py:62: AssertionError
+__________________________ test_list_invalid_cursor ___________________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_list_invalid_cursor(rev):
+        response = rev.get("/api/v1/specimens", params={"cursor": "not-a-valid-cursor"})
+>       assert response.status_code in (400, 422)
+E       assert 200 in (400, 422)
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests\test_api_contract.py:78: AssertionError
+________________________ test_list_filters_hidden_seed ________________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_list_filters_hidden_seed(rev):
+>       pending, _ = walk(rev, {"status": "pending"})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_api_contract.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x0000013E8BFC5400>
+params = {'status': 'pending'}, limit = 24, max_pages = 60
+
+    def walk(client, params: dict | None = None, limit: int = 24, max_pages: int = 60) -> tuple[list[dict], int]:
+        """沿 nextCursor 走完整个筛选结果，返回 (items, 页数)。"""
+        items: list[dict] = []
+        cursor: str | None = None
+        seen_cursors: set[str] = set()
+        pages = 0
+        base = dict(params or {})
+        while True:
+            query = dict(base)
+            query["limit"] = limit
+            if cursor:
+                query["cursor"] = cursor
+            response = client.get("/api/v1/specimens", params=query)
+            assert response.status_code == 200, f"列表请求失败: {response.status_code} {response.text[:300]}"
+            data = response.json()
+>           assert "items" in data and "nextCursor" in data, f"列表响应缺少 items/nextCursor: {sorted(data.keys())}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 列表响应缺少 items/nextCursor: ['items', 'page', 'pageSize', 'total']
+
+tests\support.py:22: AssertionError
+____________________ test_detail_etag_and_conditional_get _____________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_detail_etag_and_conditional_get(rev):
+        first = rev.get("/api/v1/specimens/1")
+        assert first.status_code == 200
+        etag = first.headers.get("ETag")
+>       assert etag and etag.startswith('"') and etag.endswith('"'), "详情必须返回带引号的 ETag 响应头"
+E       AssertionError: 详情必须返回带引号的 ETag 响应头
+E       assert (None)
+
+tests\test_api_contract.py:113: AssertionError
+________________________ test_draft_requires_if_match _________________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_draft_requires_if_match(rev):
+        before = rev.get("/api/v1/specimens/1")
+        specimen = before.json()
+        changed = dict(fields_of(specimen), species="needs-precondition")
+        missing = rev.put("/api/v1/specimens/1/draft", json=changed)
+>       assert missing.status_code in (400, 428), "缺少 If-Match 必须拒绝整条写入"
+E       AssertionError: 缺少 If-Match 必须拒绝整条写入
+E       assert 200 in (400, 428)
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests\test_api_contract.py:134: AssertionError
+__________________ test_draft_stale_conflict_reports_latest ___________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_draft_stale_conflict_reports_latest(rev):
+        first = rev.get("/api/v1/specimens/2")
+        specimen = first.json()
+>       etag = first.headers["ETag"]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_api_contract.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Headers({'date': 'Mon, 28 Dec 2026 13:40:36 GMT', 'server': 'uvicorn', 'content-length': '327', 'content-type': 'application/json'})
+key = 'ETag'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: <url>
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'ETag'
+
+..\..\.venv\Lib\site-packages\httpx\_models.py:302: KeyError
+_________________ test_draft_valid_write_persists_all_fields __________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_draft_valid_write_persists_all_fields(rev):
+        first = rev.get("/api/v1/specimens/3")
+        specimen = first.json()
+>       etag = first.headers["ETag"]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_api_contract.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Headers({'date': 'Mon, 28 Dec 2026 13:40:36 GMT', 'server': 'uvicorn', 'content-length': '327', 'content-type': 'application/json'})
+key = 'ETag'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: <url>
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'ETag'
+
+..\..\.venv\Lib\site-packages\httpx\_models.py:302: KeyError
+__________________ test_draft_validation_rejects_bad_payload __________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_draft_validation_rejects_bad_payload(rev):
+        first = rev.get("/api/v1/specimens/4")
+        specimen = first.json()
+>       etag = first.headers["ETag"]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_api_contract.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Headers({'date': 'Mon, 28 Dec 2026 13:40:36 GMT', 'server': 'uvicorn', 'content-length': '328', 'content-type': 'application/json'})
+key = 'ETag'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: <url>
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'ETag'
+
+..\..\.venv\Lib\site-packages\httpx\_models.py:302: KeyError
+__________________ test_draft_on_approved_record_is_rejected __________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_draft_on_approved_record_is_rejected(rev):
+        first = rev.get("/api/v1/specimens/51")
+        specimen = first.json()
+        assert specimen["status"] == "approved"
+>       etag = first.headers["ETag"]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_api_contract.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Headers({'date': 'Mon, 28 Dec 2026 13:40:36 GMT', 'server': 'uvicorn', 'content-length': '361', 'content-type': 'application/json'})
+key = 'ETag'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: <url>
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'ETag'
+
+..\..\.venv\Lib\site-packages\httpx\_models.py:302: KeyError
+__________________ test_approve_replay_returns_first_receipt __________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_approve_replay_returns_first_receipt(rev):
+        before = rev.get("/api/v1/specimens/5").json()
+        payload = {"commandId": "hidden-approve-5", "note": "验收通过"}
+        first = rev.post("/api/v1/specimens/5/approve", json=payload)
+>       assert first.status_code in (200, 201), f"首次审批应成功: {first.status_code} {first.text[:200]}"
+E       AssertionError: 首次审批应成功: 422 {"code":"VALIDATION_ERROR","message":"请求参数不符合契约","fields":[{"loc":"body.commandId","msg":"Extra inputs are not permitted"}]}
+E       assert 422 in (200, 201)
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests\test_api_contract.py:234: AssertionError
+____________ test_approve_same_command_id_different_body_conflicts ____________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_approve_same_command_id_different_body_conflicts(rev):
+        first = rev.post("/api/v1/specimens/6/approve", json={"commandId": "hidden-approve-6", "note": "第一次"})
+>       assert first.status_code in (200, 201)
+E       assert 422 in (200, 201)
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests\test_api_contract.py:256: AssertionError
+_____________ test_approve_requires_command_id_and_draft_content ______________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+
+    def test_approve_requires_command_id_and_draft_content(rev):
+        missing = rev.post("/api/v1/specimens/7/approve", json={})
+>       assert missing.status_code in (400, 422)
+E       assert 200 in (400, 422)
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests\test_api_contract.py:273: AssertionError
+___________________ test_image_widths_are_deterministic_svg ___________________
+
+anon = <httpx.Client object at 0x0000013E8BF00EF0>
+
+    def test_image_widths_are_deterministic_svg(anon):
+        bodies: dict[int, bytes] = {}
+        for width in (320, 640, 1280):
+            response = anon.get("/api/v1/specimens/10/image", params={"w": width})
+            assert response.status_code == 200, f"图版 w={width} 应匿名可读"
+            assert response.headers.get("content-type", "").startswith("image/svg+xml")
+            text = response.text
+            lowered = text.lower()
+            assert "<svg" in lowered and "viewbox" in lowered
+>           assert f'width="{width}"' in text and f'height="{width * 3 // 4}"' in text, "SVG 宽高必须与请求档位一致"
+E           AssertionError: SVG 宽高必须与请求档位一致
+E           assert ('width="320"' in '<svg xmlns="<url>" width="1280" height="960" viewBox="0 0 1280 960" role="img" aria-label="青栎标本馆...t x="302" y="228" text-anchor="end" font-family="serif" font-size="9" fill="#34321b" opacity="0.7">QL</text></g></svg>')
+
+tests\test_api_contract.py:302: AssertionError
+__________________ test_context_roundtrip_and_user_isolation __________________
+
+rev = <httpx.Client object at 0x0000013E8BFC5400>
+ass = <httpx.Client object at 0x0000013E8BFF14F0>
+
+    def test_context_roundtrip_and_user_isolation(rev, ass):
+        fresh = rev.get("/api/v1/me/context")
+>       assert fresh.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\test_api_contract.py:320: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_api_contract.py::test_hidden_seed_cursor_walk - AssertionEr...
+FAILED tests/test_api_contract.py::test_list_limit_bounds - AssertionError: a...
+FAILED tests/test_api_contract.py::test_list_invalid_cursor - assert 200 in (...
+FAILED tests/test_api_contract.py::test_list_filters_hidden_seed - AssertionE...
+FAILED tests/test_api_contract.py::test_detail_etag_and_conditional_get - Ass...
+FAILED tests/test_api_contract.py::test_draft_requires_if_match - AssertionEr...
+FAILED tests/test_api_contract.py::test_draft_stale_conflict_reports_latest
+FAILED tests/test_api_contract.py::test_draft_valid_write_persists_all_fields
+FAILED tests/test_api_contract.py::test_draft_validation_rejects_bad_payload
+FAILED tests/test_api_contract.py::test_draft_on_approved_record_is_rejected
+FAILED tests/test_api_contract.py::test_approve_replay_returns_first_receipt
+FAILED tests/test_api_contract.py::test_approve_same_command_id_different_body_conflicts
+FAILED tests/test_api_contract.py::test_approve_requires_command_id_and_draft_content
+FAILED tests/test_api_contract.py::test_image_widths_are_deterministic_svg - ...
+FAILED tests/test_api_contract.py::test_context_roundtrip_and_user_isolation
+[verify] overall EXIT=1

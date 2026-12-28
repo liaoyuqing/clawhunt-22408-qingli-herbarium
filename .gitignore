@@ -16,6 +16,6 @@ api/data/
 *.db
 *.sqlite3
 
-# 日志与临时文件
-*.log
+# 临时文件（verification/ 下的验收日志是交付证据，不受此规则影响）
 tmp/
+*.tmp

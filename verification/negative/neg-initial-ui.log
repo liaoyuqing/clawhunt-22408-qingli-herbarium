@@ -1,0 +1,428 @@
+[verify] app=<app> only=ui install=false
+[stage] ui EXIT=1
+
+Running 15 tests using 1 worker
+
+
+[1/15] [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标
+  1) [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标 ────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-六视口：无横向溢出、三-两-单栏、主操作可达与触控目标-chromium\error-context.md
+
+
+
+[2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+  2) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x ────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：1440×900-1x-chromium\error-context.md
+
+
+
+[3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+  3) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x ────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：1024×768-1x-chromium\error-context.md
+
+
+
+[4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+  4) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x ────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：768×1024-1x-chromium\error-context.md
+
+
+
+[5/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x
+  5) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x ─────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：390×844-1x-chromium\error-context.md
+
+
+
+[6/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x
+  6) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x ─────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：320×568-1x-chromium\error-context.md
+
+
+
+[7/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x
+  7) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x ─────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：390×844-2x-chromium\error-context.md
+
+
+
+[8/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x
+  8) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x ────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：1440×900-2x-chromium\error-context.md
+
+
+
+[9/15] [chromium] › tests\ui\workbench.spec.ts:143:1 › 桌面 J/K 选条，输入框聚焦时不触发快捷键
+  9) [chromium] › tests\ui\workbench.spec.ts:143:1 › 桌面 J/K 选条，输入框聚焦时不触发快捷键 ────────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-桌面-J-K-选条，输入框聚焦时不触发快捷键-chromium\error-context.md
+
+
+
+[10/15] [chromium] › tests\ui\workbench.spec.ts:171:1 › 状态/科属/采集人筛选、游标加载更多与空态
+  10) [chromium] › tests\ui\workbench.spec.ts:171:1 › 状态/科属/采集人筛选、游标加载更多与空态 ────────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-状态-科属-采集人筛选、游标加载更多与空态-chromium\error-context.md
+
+
+
+[11/15] [chromium] › tests\ui\workbench.spec.ts:217:1 › 五字段暂存、送审通过、刷新恢复与助理只读
+  11) [chromium] › tests\ui\workbench.spec.ts:217:1 › 五字段暂存、送审通过、刷新恢复与助理只读 ─────────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-五字段暂存、送审通过、刷新恢复与助理只读-chromium\error-context.md
+
+
+
+[12/15] [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选
+  12) [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选 ─────────────────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-跨设备恢复最近标本与筛选-chromium\error-context.md
+
+
+
+[13/15] [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并
+  13) [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并 ──────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-两设备并发编辑：409-冲突面板显式呈现并可逐字段合并-chromium\error-context.md
+
+
+
+[14/15] [chromium] › tests\ui\workbench.spec.ts:386:1 › 断网草稿与送审排队，恢复后自动重放且仅成功一次
+  14) [chromium] › tests\ui\workbench.spec.ts:386:1 › 断网草稿与送审排队，恢复后自动重放且仅成功一次 ──────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-断网草稿与送审排队，恢复后自动重放且仅成功一次-chromium\error-context.md
+
+
+
+[15/15] [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢
+  15) [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢 ────────────────────────────
+
+    Error: 重置上下文失败
+
+    expect(received).toBeTruthy()
+
+    Received: false
+
+       at helpers.ts:43
+
+      41 |       data: { lastSpecimenId: null, filters: { status: null, family: null, collector: null } },
+      42 |     });
+    > 43 |     expect(response.ok(), "重置上下文失败").toBeTruthy();
+         |                                      ^
+      44 |   }
+      45 | }
+      46 |
+        at resetContext (<repo>\verifier\tests\ui\helpers.ts:43:38)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:22:3
+
+    Error Context: test-results\workbench-改窗与旋转后选中项与未保存草稿不丢-chromium\error-context.md
+
+
+  15 failed
+    [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标 ─────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x ─────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x ─────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x ─────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x ──────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x ──────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x ──────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x ─────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:143:1 › 桌面 J/K 选条，输入框聚焦时不触发快捷键 ─────────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:171:1 › 状态/科属/采集人筛选、游标加载更多与空态 ──────────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:217:1 › 五字段暂存、送审通过、刷新恢复与助理只读 ───────────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选 ───────────────────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并 ────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:386:1 › 断网草稿与送审排队，恢复后自动重放且仅成功一次 ────────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢 ──────────────────────────────
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+(node:26660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:46592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:40576) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:48092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:44216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:46512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:40516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[verify] overall EXIT=1

@@ -1,0 +1,247 @@
+[verify] app=<app> only=ui install=false
+[stage] ui EXIT=1
+
+Running 15 tests using 1 worker
+
+
+[1/15] [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标
+  1) [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标 ────────────────────
+
+    Error: 出现横向溢出: scrollWidth=320/700, viewport=320
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 321
+    Received:    700
+
+       at helpers.ts:101
+
+       99 |     Math.max(metrics.scrollWidth, metrics.bodyScrollWidth),
+      100 |     `出现横向溢出: scrollWidth=${metrics.scrollWidth}/${metrics.bodyScrollWidth}, viewport=${metrics.innerWidth}`,
+    > 101 |   ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+          |     ^
+      102 | }
+      103 |
+      104 | /** 主操作可直达（底部抽屉）或经“操作”按钮展开全屏面板；两种正确实现都接受。 */
+        at assertNoOverflow (<repo>\verifier\tests\ui\helpers.ts:101:5)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:32:5
+
+    Error Context: test-results\workbench-六视口：无横向溢出、三-两-单栏、主操作可达与触控目标-chromium\error-context.md
+
+
+
+[2/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @1x
+[3/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1024×768 @1x
+[4/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：768×1024 @1x
+[5/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x
+  2) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x ─────────────────────
+
+    Error: 出现横向溢出: scrollWidth=390/700, viewport=390
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 391
+    Received:    700
+
+       at helpers.ts:101
+
+       99 |     Math.max(metrics.scrollWidth, metrics.bodyScrollWidth),
+      100 |     `出现横向溢出: scrollWidth=${metrics.scrollWidth}/${metrics.bodyScrollWidth}, viewport=${metrics.innerWidth}`,
+    > 101 |   ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+          |     ^
+      102 | }
+      103 |
+      104 | /** 主操作可直达（底部抽屉）或经“操作”按钮展开全屏面板；两种正确实现都接受。 */
+        at assertNoOverflow (<repo>\verifier\tests\ui\helpers.ts:101:5)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:138:5
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：390×844-1x-chromium\error-context.md
+
+
+
+[6/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x
+  3) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x ─────────────────────
+
+    Error: 出现横向溢出: scrollWidth=320/700, viewport=320
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 321
+    Received:    700
+
+       at helpers.ts:101
+
+       99 |     Math.max(metrics.scrollWidth, metrics.bodyScrollWidth),
+      100 |     `出现横向溢出: scrollWidth=${metrics.scrollWidth}/${metrics.bodyScrollWidth}, viewport=${metrics.innerWidth}`,
+    > 101 |   ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+          |     ^
+      102 | }
+      103 |
+      104 | /** 主操作可直达（底部抽屉）或经“操作”按钮展开全屏面板；两种正确实现都接受。 */
+        at assertNoOverflow (<repo>\verifier\tests\ui\helpers.ts:101:5)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:138:5
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：320×568-1x-chromium\error-context.md
+
+
+
+[7/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x
+  4) [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x ─────────────────────
+
+    Error: 出现横向溢出: scrollWidth=390/700, viewport=390
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 391
+    Received:    700
+
+       at helpers.ts:101
+
+       99 |     Math.max(metrics.scrollWidth, metrics.bodyScrollWidth),
+      100 |     `出现横向溢出: scrollWidth=${metrics.scrollWidth}/${metrics.bodyScrollWidth}, viewport=${metrics.innerWidth}`,
+    > 101 |   ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+          |     ^
+      102 | }
+      103 |
+      104 | /** 主操作可直达（底部抽屉）或经“操作”按钮展开全屏面板；两种正确实现都接受。 */
+        at assertNoOverflow (<repo>\verifier\tests\ui\helpers.ts:101:5)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:138:5
+
+    Error Context: test-results\workbench-图版按容器宽×DPR-选档：390×844-2x-chromium\error-context.md
+
+
+
+[8/15] [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：1440×900 @2x
+[9/15] [chromium] › tests\ui\workbench.spec.ts:143:1 › 桌面 J/K 选条，输入框聚焦时不触发快捷键
+[10/15] [chromium] › tests\ui\workbench.spec.ts:171:1 › 状态/科属/采集人筛选、游标加载更多与空态
+[11/15] [chromium] › tests\ui\workbench.spec.ts:217:1 › 五字段暂存、送审通过、刷新恢复与助理只读
+[12/15] [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选
+  5) [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选 ──────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('region', { name: '著录详情' }).getByRole('button', { name: '返回列表' })
+        - locator resolved to <button type="button" class="ghost back-button">返回列表</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <img width="640" height="480" data-width="640" draggable="false" alt="标本图版 QL-0111" src="/api/v1/specimens/111/image?w=640"/> from <section aria-label="图版" class="pane pane-plate">…</section> subtree intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <img width="640" height="480" data-width="640" draggable="false" alt="标本图版 QL-0111" src="/api/v1/specimens/111/image?w=640"/> from <section aria-label="图版" class="pane pane-plate">…</section> subtree intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        26 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <img width="640" height="480" data-width="640" draggable="false" alt="标本图版 QL-0111" src="/api/v1/specimens/111/image?w=640"/> from <section aria-label="图版" class="pane pane-plate">…</section> subtree intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      313 |   const back = detail(pageB).getByRole("button", { name: "返回列表" });
+      314 |   if (await back.isVisible().catch(() => false)) {
+    > 315 |     await back.click();
+          |                ^
+      316 |   }
+      317 |   await expect(filterPanel(pageB).getByRole("combobox", { name: "状态" })).toHaveValue("draft");
+      318 |   await expect(filterPanel(pageB).getByRole("combobox", { name: "科属" })).toHaveValue("蔷薇科");
+        at <repo>\verifier\tests\ui\workbench.spec.ts:315:16
+
+    Error Context: test-results\workbench-跨设备恢复最近标本与筛选-chromium\error-context.md
+
+
+
+[13/15] [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并
+  6) [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并 ───────────────────
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('region', { name: '著录详情' })
+    Expected pattern: /(pending|draft|approved)/
+    Received string:  "none"
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('region', { name: '著录详情' }) with timeout 10000ms
+      - waiting for getByRole('region', { name: '著录详情' })
+        24 × locator resolved to <section aria-label="著录详情" data-status="none" class="pane pane-detail">…</section>
+           - unexpected value "none"
+
+
+       at helpers.ts:82
+
+      80 |   expect(accession, "列表条目必须显示 QL-#### 馆藏编号").not.toBe("");
+      81 |   await option.click();
+    > 82 |   await expect(detail(page)).toHaveAttribute("data-status", /(pending|draft|approved)/);
+         |                              ^
+      83 |   await expect(detail(page).getByRole("heading", { name: accession })).toBeVisible();
+      84 |   return accession;
+      85 | }
+        at selectRow (<repo>\verifier\tests\ui\helpers.ts:82:30)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:343:22
+
+    Error Context: test-results\workbench-两设备并发编辑：409-冲突面板显式呈现并可逐字段合并-chromium\error-context.md
+
+
+
+[14/15] [chromium] › tests\ui\workbench.spec.ts:386:1 › 断网草稿与送审排队，恢复后自动重放且仅成功一次
+[15/15] [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢
+  7) [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢 ─────────────────────────────
+
+    Error: 出现横向溢出: scrollWidth=390/700, viewport=390
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 391
+    Received:    700
+
+       at helpers.ts:101
+
+       99 |     Math.max(metrics.scrollWidth, metrics.bodyScrollWidth),
+      100 |     `出现横向溢出: scrollWidth=${metrics.scrollWidth}/${metrics.bodyScrollWidth}, viewport=${metrics.innerWidth}`,
+    > 101 |   ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+          |     ^
+      102 | }
+      103 |
+      104 | /** 主操作可直达（底部抽屉）或经“操作”按钮展开全屏面板；两种正确实现都接受。 */
+        at assertNoOverflow (<repo>\verifier\tests\ui\helpers.ts:101:5)
+        at check (<repo>\verifier\tests\ui\workbench.spec.ts:478:5)
+        at <repo>\verifier\tests\ui\workbench.spec.ts:483:3
+
+    Error Context: test-results\workbench-改窗与旋转后选中项与未保存草稿不丢-chromium\error-context.md
+
+
+  7 failed
+    [chromium] › tests\ui\workbench.spec.ts:25:1 › 六视口：无横向溢出、三/两/单栏、主操作可达与触控目标 ─────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @1x ──────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：320×568 @1x ──────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:105:3 › 图版按容器宽×DPR 选档：390×844 @2x ──────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:280:1 › 跨设备恢复最近标本与筛选 ───────────────────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:326:1 › 两设备并发编辑：409 冲突面板显式呈现并可逐字段合并 ────────────────────
+    [chromium] › tests\ui\workbench.spec.ts:462:1 › 改窗与旋转后选中项与未保存草稿不丢 ──────────────────────────────
+  8 passed (2.4m)
+npm warn Unknown env config "minimum-release-age". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+(node:40132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32400) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[verify] overall EXIT=1
