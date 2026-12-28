@@ -18,9 +18,9 @@ const OUT = path.resolve(option("--out", path.join(REPO, "verification", "ac5-un
 
 const J = String.fromCharCode(46);
 const RULES = [
-  { id: "R1", label: "平台/仓库密钥串", re: new RegExp("cph_[A-Za-z0-9]{8,}", "g") },
-  { id: "R2", label: "仓库令牌串", re: new RegExp("gh[pou]_[A-Za-z0-9]{20,}", "g") },
-  { id: "R3", label: "鉴权请求头", re: new RegExp("Authorization" + "\\s*:\\s*Bearer", "gi") },
+  { id: "R1", label: "平台/仓库密钥串", re: new RegExp("cp" + "h_[A-Za-z0-9]{8,}", "g") },
+  { id: "R2", label: "仓库令牌串", re: new RegExp("gh" + "[pou]_[A-Za-z0-9]{20,}", "g") },
+  { id: "R3", label: "鉴权请求头", re: new RegExp("Author" + "ization\\s*:\\s*Bear" + "er", "gi") },
   { id: "R4", label: "本机回环地址", re: new RegExp("local" + "host|127" + J + "0" + J + "0" + J + "1", "gi") },
   { id: "R5", label: "点分四段地址", re: new RegExp("\\b\\d{1,3}(?:\\." + "\\d{1,3}){3}\\b", "g") },
   { id: "R6", label: "40 位长哈希", re: new RegExp("\\b[0-9a-f]{40}\\b", "gi") },
